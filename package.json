@@ -1,0 +1,64 @@
+{
+  "name": "vk-player",
+  "productName": "Пульс",
+  "version": "1.3.0",
+  "description": "Пульс — плеер для ВК Музыки",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-packager . Volna --platform=win32 --arch=x64 --out=dist --overwrite --icon=assets/icon.ico --executable-name=Volna --app-copyright=Volna --win32metadata.FileDescription=Пульс --win32metadata.ProductName=Пульс --win32metadata.CompanyName=Volna --ignore=\"^/(dist|release|promo|docs|test-shots|vk-dump|vk-active-row|vk-row-hover|out[0-9]*[.]log|err[0-9]*[.]log)\"",
+    "dist": "electron-builder --win nsis",
+    "brand-electron": "tools\\\\rcedit-x64.exe node_modules\\\\electron\\\\dist\\\\electron.exe --set-version-string FileDescription Volna --set-version-string ProductName Volna --set-icon assets\\\\icon.ico",
+    "postinstall": "node -e \"if (require('fs').existsSync('tools/rcedit-x64.exe')) require('child_process').execSync('npm run brand-electron', { stdio: 'inherit' })\""
+  },
+  "devDependencies": {
+    "@electron/fuses": "^1.8.0",
+    "@electron/packager": "^18.3.6",
+    "electron": "33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "author": "Volna",
+  "build": {
+    "appId": "ru.volna.player",
+    "productName": "Пульс",
+    "executableName": "Volna",
+    "directories": {
+      "output": "release"
+    },
+    "npmRebuild": false,
+    "files": [
+      "main.js",
+      "vk-api.js",
+      "ui-preload.js",
+      "vk-preload.js",
+      "ui/**",
+      "assets/**",
+      "package.json",
+      "discord.js",
+      "remote.js",
+      "remote.html"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Пульс",
+      "artifactName": "Pulse-Setup-${version}.exe",
+      "installerIcon": "assets/icon.ico",
+      "uninstallDisplayName": "Пульс"
+    },
+    "afterPack": "build/after-pack.js"
+  },
+  "volnaDiscord": "1569377532489498766",
+  "volnaUpdates": "s8pph1ree/Pulse",
+  "dependencies": {
+    "mqtt": "^5.16.1",
+    "qrcode": "^1.5.4",
+    "uiohook-napi": "^1.5.5"
+  }
+}

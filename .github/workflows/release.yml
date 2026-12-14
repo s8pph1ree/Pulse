@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check
+        shell: pwsh
+        run: |
+          $files = @(
+            'main.js',
+            'vk-api.js',
+            'vk-preload.js',
+            'ui-preload.js',
+            'remote.js',
+            'discord.js',
+            'ui/native.js',
+            'ui/app.js',
+            'build/after-pack.js'
+          )
+          foreach ($f in $files) {
+            node --check $f
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+      - name: Build Windows installer (NSIS + Electron Fuses)
+        run: npm run dist
+
+      - name: Compute SHA-256 checksum
+        id: hash
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $ver = $pkg.version
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "v$ver" }
+          $exe = Get-ChildItem release/Pulse-Setup-*.exe | Select-Object -First 1
+          if (-not $exe) { throw "Installer not found in release/" }
+          $sha = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          "$sha  $($exe.Name)" | Set-Content -Encoding ascii release/SHA256SUMS.txt
+          "ver=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "file=$($exe.Name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "path=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "sha256=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Built $($exe.Name) ($ver) SHA-256: $sha"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release/Pulse-Setup-*.exe
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.hash.outputs.tag }}"
+          $ver = "${{ steps.hash.outputs.ver }}"
+          $file = "${{ steps.hash.outputs.file }}"
+          $sha = "${{ steps.hash.outputs.sha256 }}"
+          $notes = @"
+          ### Пульс $ver
+
+          Установщик собран автоматически на чистой виртуальной машине **GitHub Actions** (``windows-latest``) напрямую из исходного кода этого коммита с включёнными Electron Fuses.
+
+          #### Проверка подлинности файла
+          - **Файл:** ``$file``
+          - **SHA-256:** ``$sha``
+          - **VirusTotal:** https://www.virustotal.com/gui/file/$sha
+          - **Проверка подписи GitHub Attestation:**
+            ``````powershell
+            gh attestation verify $file -R ${{ github.repository }}
+            ``````
+          "@
+          $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
+          $notes | Set-Content -Encoding utf8 $notesFile
+
+          $exists = gh release view $tag -R ${{ github.repository }} 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag "release/$file" "release/SHA256SUMS.txt" --clobber -R ${{ github.repository }}
+            gh release edit $tag --title "Пульс $ver" --notes-file $notesFile -R ${{ github.repository }}
+          } else {
+            gh release create $tag "release/$file" "release/SHA256SUMS.txt" --title "Пульс $ver" --notes-file $notesFile -R ${{ github.repository }}
+          }

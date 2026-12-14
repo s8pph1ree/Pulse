@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src * data: blob:; media-src https: blob:; style-src 'self' 'unsafe-inline'">
+  <title>Пульс</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="splash" id="splash">
+    <div class="splash-logo">
+      <span class="wave big"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="app-name splash-name">Пульс</span>
+    </div>
+    <div class="splash-bar"><div id="splashFill"></div></div>
+    <div class="splash-text" id="splashText">Запуск…</div>
+  </div>
+
+  <div class="bg-move"><div class="bg" id="bg"></div></div>
+  <div class="bg-dim"></div>
+
+  <header class="titlebar">
+    <div class="brand" id="brand"><span class="wave"><i></i><i></i><i></i><i></i></span><span class="app-name">Пульс</span></div>
+    <div class="drag" id="tbTitle"></div>
+    <button class="back-app" id="backApp" hidden>← Вернуться в Пульс</button>
+    <button class="tb" id="setBtn" title="Настройки"><span class="new-dot" id="newDot" hidden>NEW</span>
+      <svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.47.47 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>
+    </button>
+    <button class="tb" id="miniModeBtn" title="Мини-плеер поверх всех окон">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="11" y="11" width="8" height="6" rx="1.5"/></svg>
+    </button>
+    <button class="tb" id="pinBtn" title="Поверх всех окон">
+      <svg viewBox="0 0 24 24"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5H3v-1l5-5-4-4 2-2 5 1 4-4z"/></svg>
+    </button>
+    <button class="tb" id="minBtn" title="Свернуть">
+      <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="2" rx="1"/></svg>
+    </button>
+    <button class="tb" id="maxBtn" title="Развернуть (F11 — полный экран)">
+      <svg id="icMax" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <svg id="icRestore" viewBox="0 0 24 24" hidden><rect x="4" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8V6.5A2.5 2.5 0 0 1 10.5 4H17.5A2.5 2.5 0 0 1 20 6.5V13.5A2.5 2.5 0 0 1 17.5 16H16" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+    <button class="tb" id="closeBtn" title="Скрыть в трей">
+      <svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>
+    </button>
+  </header>
+
+  <main id="playerView">
+    <div class="art-stage">
+    <div class="art-glow" id="artGlow"></div>
+    <div class="art-wrap paused" id="artWrap">
+      <div class="art-ph">
+        <svg viewBox="0 0 64 64">
+          <defs><linearGradient id="phg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9f43"/><stop offset=".5" stop-color="#fa2d48"/><stop offset="1" stop-color="#c86bff"/></linearGradient></defs>
+          <path fill="url(#phg)" d="M25 46.5V17.4c0-1.6 1.1-3 2.7-3.3l20-4.1c2-.4 3.8 1.1 3.8 3.1V41a7.5 6.5 0 1 1-4-5.7V22.6l-18.5 3.8v20.1a7.5 6.5 0 1 1-4-5.7"/>
+        </svg>
+      </div>
+      <img id="art" alt="">
+      <div class="vinyl-grooves"></div>
+    </div>
+    </div>
+
+    <section class="meta">
+      <div class="meta-text">
+        <div class="src-badge" id="srcBadge" hidden><span class="src-dot"></span><span id="srcText">VK Микс</span></div>
+        <div class="title" id="title">Ничего не играет</div>
+        <div class="artist" id="artist">Выберите трек в «Моей музыке»</div>
+      </div>
+      <button class="round-btn" id="addBtn2" title="Добавить в мою музыку">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+      <button class="round-btn" id="shufBtn2" title="Слушать в случайном порядке">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h2.6c2.1 0 3.4-.9 4.5-2.7l2.8-4.6C14 7.9 15.3 7 17.4 7H20.5"/><path d="M3 7h2.6c1.4 0 2.4.4 3.3 1.2"/><path d="M15.1 15.8c.8.8 1.8 1.2 3.3 1.2h2.1"/><path d="m18.5 4.5 2.5 2.5-2.5 2.5"/><path d="m18.5 14.5 2.5 2.5-2.5 2.5"/></svg>
+      </button>
+    </section>
+
+    <section class="progress">
+      <div class="wave-seek" id="waveSeek"></div>
+      <input type="range" class="slider" id="seek" min="0" max="1000" value="0">
+      <div class="times"><span id="cur">0:00</span><span id="rem">-0:00</span></div>
+    </section>
+
+    <section class="controls">
+      <button class="ctl" id="prevBtn" title="Предыдущий">
+        <svg viewBox="0 0 44 28"><path d="M19.6 3.4v21.2c0 1.5-1.7 2.4-2.9 1.5L3.6 15.5a1.9 1.9 0 0 1 0-3L16.7 1.9c1.2-.9 2.9 0 2.9 1.5zM40.6 3.4v21.2c0 1.5-1.7 2.4-2.9 1.5L24.6 15.5a1.9 1.9 0 0 1 0-3L37.7 1.9c1.2-.9 2.9 0 2.9 1.5z"/></svg>
+      </button>
+      <button class="ctl big" id="playBtn" title="Пауза / Играть">
+        <svg id="icPlay" viewBox="0 0 32 32"><path d="M8 4.5v23a1 1 0 0 0 1.5.9l19-11.5a1 1 0 0 0 0-1.8l-19-11.5A1 1 0 0 0 8 4.5z"/></svg>
+        <svg id="icPause" viewBox="0 0 32 32" hidden><rect x="6" y="4" width="7" height="24" rx="1.5"/><rect x="19" y="4" width="7" height="24" rx="1.5"/></svg>
+      </button>
+      <button class="ctl" id="nextBtn" title="Следующий">
+        <svg viewBox="0 0 44 28"><path d="M3.4 3.4v21.2c0 1.5 1.7 2.4 2.9 1.5l13.1-10.6a1.9 1.9 0 0 0 0-3L6.3 1.9C5.1 1 3.4 1.9 3.4 3.4zM24.4 3.4v21.2c0 1.5 1.7 2.4 2.9 1.5l13.1-10.6a1.9 1.9 0 0 0 0-3L27.3 1.9c-1.2-.9-2.9 0-2.9 1.5z"/></svg>
+      </button>
+    </section>
+
+    <section class="volume">
+      <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>
+      <input type="range" class="slider" id="vol" min="0" max="1000" value="1000">
+      <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </section>
+
+  </main>
+
+  <section id="library" class="listview" hidden>
+    <h1 class="large-title" id="listTitle">Моя музыка</h1>
+    <button class="mix-card" id="mixCard" hidden>
+      <div class="mix-orb">
+        <svg viewBox="0 0 24 24"><g transform="translate(-1.25 .25)"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z"/><path d="M19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1-2.1-.9 2.1-.9z" opacity=".75"/></g></svg>
+      </div>
+      <div class="mix-text"><div class="mix-title">VK Микс</div><div class="mix-sub" id="mixSub">Бесконечный поток под ваш вкус</div></div>
+      <div class="mix-play" id="mixPlay">
+        <svg id="mixIcPlay" viewBox="0 0 32 32"><path d="M11 7.3v17.4c0 1 1.1 1.6 2 1.1l12.6-8.7c.7-.5.7-1.6 0-2.1L13 6.2c-.9-.6-2 .1-2 1.1z"/></svg>
+        <svg id="mixIcPause" viewBox="0 0 32 32" hidden><rect x="7" y="5" width="6.5" height="22" rx="1.6"/><rect x="18.5" y="5" width="6.5" height="22" rx="1.6"/></svg>
+      </div>
+    </button>
+    <div class="play-actions" id="playActions" hidden>
+      <button class="pa-btn" id="playAllBtn"><svg viewBox="0 0 32 32"><path d="M11 7.3v17.4c0 1 1.1 1.6 2 1.1l12.6-8.7c.7-.5.7-1.6 0-2.1L13 6.2c-.9-.6-2 .1-2 1.1z"/></svg>Слушать</button>
+      <button class="pa-btn" id="shufBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h2.6c2.1 0 3.4-.9 4.5-2.7l2.8-4.6C14 7.9 15.3 7 17.4 7H20.5"/><path d="M3 7h2.6c1.4 0 2.4.4 3.3 1.2"/><path d="M15.1 15.8c.8.8 1.8 1.2 3.3 1.2h2.1"/><path d="m18.5 4.5 2.5 2.5-2.5 2.5"/><path d="m18.5 14.5 2.5 2.5-2.5 2.5"/></svg>Перемешать</button>
+    </div>
+    <div class="recent" id="recentBox" hidden>
+      <h3 class="sec-title">Недавно прослушанные</h3>
+      <div class="recent-row" id="recentRow"></div>
+    </div>
+    <div class="sortbar" id="sortBar" hidden>
+      <button class="sort-btn" id="sortBtn">
+        <svg viewBox="0 0 24 24"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="sortLabel">По дате добавления (новые)</span>
+        <svg class="chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="sort-menu" id="sortMenu" hidden></div>
+    </div>
+    <div class="searchbox" id="searchBox" hidden>
+      <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <input id="searchInput" type="search" placeholder="Артисты, песни" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="ar-hint" id="artistHint" hidden></button>
+    <div class="discover" id="discover" hidden>
+      <h3 class="sec-title">Плейлисты дня</h3>
+      <div class="cards" id="dailyCards"></div>
+      <div class="empty" id="dailyEmpty" role="status">Загружаем плейлисты дня…</div>
+      <h3 class="sec-title">Чарт VK Музыки</h3>
+      <div class="chart" id="chartList"></div>
+      <div class="empty" id="discoverEmpty" role="status">Загружаем чарт VK Музыки…</div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="empty" id="empty">Загрузка…</div>
+  </section>
+
+  <div class="mini" id="mini" hidden>
+    <img id="miniArt" alt="">
+    <div class="mini-meta"><div id="miniTitle"></div><div id="miniArtist"></div></div>
+    <button class="mini-btn" id="miniPrev" title="Предыдущий"><svg viewBox="0 0 44 28"><path d="M19.6 3.4v21.2c0 1.5-1.7 2.4-2.9 1.5L3.6 15.5a1.9 1.9 0 0 1 0-3L16.7 1.9c1.2-.9 2.9 0 2.9 1.5zM40.6 3.4v21.2c0 1.5-1.7 2.4-2.9 1.5L24.6 15.5a1.9 1.9 0 0 1 0-3L37.7 1.9c1.2-.9 2.9 0 2.9 1.5z"/></svg></button>
+    <button class="mini-btn" id="miniPlay">
+      <svg id="miniIcPlay" viewBox="0 0 32 32"><path d="M8 4.5v23a1 1 0 0 0 1.5.9l19-11.5a1 1 0 0 0 0-1.8l-19-11.5A1 1 0 0 0 8 4.5z"/></svg>
+      <svg id="miniIcPause" viewBox="0 0 32 32" hidden><rect x="6" y="4" width="7" height="24" rx="1.5"/><rect x="19" y="4" width="7" height="24" rx="1.5"/></svg>
+    </button>
+    <button class="mini-btn" id="miniNext"><svg viewBox="0 0 44 28"><path d="M3.4 3.4v21.2c0 1.5 1.7 2.4 2.9 1.5l13.1-10.6a1.9 1.9 0 0 0 0-3L6.3 1.9C5.1 1 3.4 1.9 3.4 3.4zM24.4 3.4v21.2c0 1.5 1.7 2.4 2.9 1.5l13.1-10.6a1.9 1.9 0 0 0 0-3L27.3 1.9c-1.2-.9-2.9 0-2.9 1.5z"/></svg></button>
+  </div>
+
+  <section class="sheet" id="settings" hidden>
+    <div class="sheet-head">
+      <h2>Настройки</h2>
+      <button class="sheet-done" id="setDone">Готово</button>
+    </div>
+    <h3 class="sec-title">Горячие клавиши <span class="new-pill">NEW</span></h3>
+    <p class="sheet-hint">Работают везде, даже в играх. Нажмите на сочетание, затем любую клавишу, сочетание или боковую кнопку мыши. Esc — отмена, Backspace — отключить.</p>
+    <div class="group" id="hkList"></div>
+    <button class="group reset" id="hkReset">Сбросить по умолчанию</button>
+    <p class="sheet-hint">Медиа-клавиши клавиатуры и наушников работают всегда.</p>
+    <h3 class="sec-title">Discord</h3>
+    <div class="group hk-row"><div class="hk-label">Статус «Слушает» в Discord<small id="dcNote" style="color:var(--text-3)"></small></div>
+      <button class="switch" id="dcSwitch" role="switch"><i></i></button></div>
+    <h3 class="sec-title">Пульт с телефона <span class="new-pill">NEW</span></h3>
+    <div class="rm-card" id="rmCard">
+      <div class="rm-head">
+        <span class="rm-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M12 7.5v5M9.5 10l2.5 2.5L14.5 10"/></svg></span>
+        <div class="rm-title"><b>Управлять с телефона</b><small id="rmStatus">Пауза, треки, громкость и поиск — прямо с дивана</small></div>
+        <button class="switch" id="remoteSwitch" role="switch" aria-label="Пульт с телефона"><i></i></button>
+      </div>
+      <div class="rm-body" id="remoteBox" hidden>
+        <div class="rm-qr"><img id="remoteQr" alt="QR-код пульта"><span class="rm-scan"></span></div>
+        <div class="rm-side">
+          <ol class="rm-steps">
+            <li><i>1</i>Откройте камеру на телефоне</li>
+            <li><i>2</i>Наведите её на код</li>
+            <li><i>3</i>Нажмите на ссылку — пульт готов</li>
+          </ol>
+          <div class="rm-addr"><span class="rm-dot"></span><code id="remoteUrl"></code></div>
+          <div class="rm-actions">
+            <button class="rm-btn" id="remoteNew" title="Старые ссылки перестанут работать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>Новый код</button>
+          </div>
+          <small class="rm-note">Телефон и компьютер должны быть в одной сети Wi-Fi. Если Windows спросит про брандмауэр — разрешите для частных сетей.</small>
+        </div>
+      </div>
+    </div>
+    <h3 class="sec-title">Внешний вид</h3>
+    <div class="group hk-row"><div class="hk-label">Виниловый режим <span class="new-pill">NEW</span><small style="color:var(--text-3)">Обложка крутится как пластинка</small></div>
+      <button class="switch" id="vinylSwitch" role="switch"><i></i></button></div>
+    <h3 class="sec-title">Аккаунт ВК</h3>
+    <div class="group acc">
+      <div class="acc-ava" id="accAva"></div>
+      <div class="acc-text"><div class="acc-name" id="accName">ВКонтакте</div><div class="acc-sub">Вход выполнен</div></div>
+    </div>
+    <button class="group reset danger" id="logoutBtn">Выйти из аккаунта ВК</button>
+    <div class="about">
+      <span class="wave"><i></i><i></i><i></i><i></i></span>
+      <div><div class="about-name">Пульс</div><div class="about-ver" id="appVersion">Версия …</div></div>
+    </div>
+  </section>
+
+
+  <section class="listview profile" id="profileView" hidden>
+    <div class="pf-head">
+      <div class="pf-ava" id="pfAva"></div>
+      <div><div class="pf-name" id="pfName">Профиль</div><div class="pf-sub">ВКонтакте · Музыка</div></div>
+    </div>
+    <div class="sub-card" id="subCard" role="button" tabindex="0" title="Управление подпиской VK">
+      <div class="sub-ic"><svg viewBox="8 6 50 50"><path d="M25 46.5V17.4c0-1.6 1.1-3 2.7-3.3l20-4.1c2-.4 3.8 1.1 3.8 3.1V41a7.5 6.5 0 1 1-4-5.7V22.6l-18.5 3.8v20.1a7.5 6.5 0 1 1-4-5.7"/></svg></div>
+      <div class="sub-text"><div class="sub-title" id="subTitle">VK Музыка</div><div class="sub-sub" id="subSub">Проверяем подписку…</div></div>
+      <span class="sub-go">Управлять<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </div>
+    <div class="pf-grid">
+      <div class="pf-stat"><b id="stTracks">—</b><span>треков в «Моей музыке»</span></div>
+      <div class="pf-stat"><b id="stLib">—</b><span>общая длительность</span></div>
+      <div class="pf-stat"><b id="stToday">0 мин</b><span>прослушано сегодня</span></div>
+      <div class="pf-stat"><b id="stWeek">0 мин</b><span>за 7 дней</span></div>
+      <div class="pf-stat"><b id="stStreak">0</b><span>дней подряд с музыкой</span></div>
+      <div class="pf-stat"><b id="stPlays">0</b><span>прослушиваний всего</span></div>
+    </div>
+    <h3 class="sec-title">Слушать вместе</h3>
+    <div class="tg" id="tg"></div>
+    <h3 class="sec-title">Активность за неделю</h3>
+    <div class="pf-week" id="pfWeek"></div>
+    <h3 class="sec-title">Итоги месяца <span class="fr-count" id="recapMonth"></span></h3>
+    <div class="recap" id="recap"></div>
+    <h3 class="sec-title">Любимые исполнители</h3>
+    <div class="pf-bars" id="pfArtists"></div>
+    <h3 class="sec-title">Друзья</h3>
+    <div class="pf-friends" id="pfFriends"><div class="empty">Загружаем друзей…</div></div>
+    <p class="sheet-hint">Статистику прослушивания «Пульс» ведёт сам на этом компьютере — ВК её не передаёт.</p>
+  </section>
+
+  <section class="sheet friend-sheet" id="friendSheet" hidden>
+    <div class="sheet-head">
+      <button class="sheet-done" id="friendBack">‹ Профиль</button>
+    </div>
+    <div class="pf-head">
+      <div class="pf-ava" id="frAva"></div>
+      <div><div class="pf-name" id="frName"></div><div class="pf-sub" id="frSub"></div></div>
+    </div>
+    <button class="mixwith" id="mixWithBtn"><span class="mw-ic"><svg viewBox="0 0 24 24"><path d="M3 17h2.6c2.1 0 3.4-.9 4.5-2.7l2.8-4.6C14 7.9 15.3 7 17.4 7H20.5M3 7h2.6c1.4 0 2.4.4 3.3 1.2M15.1 15.8c.8.8 1.8 1.2 3.3 1.2h2.1M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Общий микс</b><small id="mixWithSub">Ваши общие исполнители вперемешку</small></span></button>
+    <div class="fr-match" id="frMatch">
+      <div class="fr-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" class="bg"/><circle cx="18" cy="18" r="15.5" class="fg" id="frRing"/></svg><b id="frPct">…</b></div>
+      <div><div class="fr-match-title">Совпадение вкусов</div><div class="pf-sub" id="frMatchSub">Анализируем музыку…</div></div>
+    </div>
+    <div class="pf-grid">
+      <div class="pf-stat"><b id="frTotal">—</b><span>аудиозаписей</span></div>
+      <div class="pf-stat"><b id="frCommon">—</b><span>общих треков</span></div>
+      <div class="pf-stat"><b id="frCommonA">—</b><span>общих исполнителей</span></div>
+      <div class="pf-stat"><b id="frDur">—</b><span>длительность (проанализировано)</span></div>
+    </div>
+    <h3 class="sec-title">Любимые исполнители друга</h3>
+    <div class="pf-bars" id="frArtists"></div>
+    <h3 class="sec-title">Итоги месяца друга <span class="fr-count" id="frRecapMonth"></span></h3>
+    <div class="recap" id="frRecap"></div>
+    <h3 class="sec-title">Треки друга <span class="fr-count" id="frTracksCount"></span></h3>
+    <div class="searchbox fr-search"><svg viewBox="0 0 24 24"><path d="M10.4 3.5a6.9 6.9 0 1 1 0 13.8 6.9 6.9 0 0 1 0-13.8zM15.6 15.6l4.9 4.9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><input id="frSearch" type="search" placeholder="Поиск по трекам друга" autocomplete="off" spellcheck="false"></div>
+    <div class="list" id="frTracks"></div>
+    <button class="group reset" id="frMore" hidden>Показать ещё</button>
+  </section>
+
+  <section class="sheet artist-sheet" id="artistSheet" hidden>
+    <div class="ar-banner" id="arBanner"><button class="sheet-done ar-back" id="artistBack">‹ Назад</button>
+      <div class="ar-head"><div class="ar-name" id="arName"></div><div class="ar-sub" id="arSub"></div></div></div>
+    <div class="ar-actions"><button class="ar-play" id="arPlay"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>Слушать</button></div>
+    <div id="arAlbumsWrap"><h3 class="sec-title">Альбомы и синглы</h3><div class="ar-albums" id="arAlbums"></div></div>
+    <h3 class="sec-title">Треки <span class="fr-count" id="arCount"></span></h3>
+    <div class="list" id="arTracks"></div>
+  </section>
+
+  <div class="load-veil" id="loadVeil"><div class="lv-box"><span class="lv-ring"></span><b id="lvText">Включаем…</b></div></div>
+
+  <div class="confirm" id="confirm" hidden>
+    <div class="confirm-box">
+      <div class="confirm-title">Выйти из аккаунта ВК?</div>
+      <div class="confirm-text">Программа забудет вход и данные аккаунта. Войти снова можно по QR-коду.</div>
+      <div class="confirm-btns"><button id="confirmNo">Отмена</button><button class="danger" id="confirmYes">Выйти</button></div>
+    </div>
+  </div>
+
+  <div class="minimode" id="miniMode" hidden>
+    <img id="mmArt" alt="">
+    <div class="mm-meta"><div id="mmTitle">Ничего не играет</div><div id="mmArtist"></div></div>
+    <button class="mm-btn" id="mmPrev"><svg viewBox="0 0 44 28"><path d="M19.6 3.4v21.2c0 1.5-1.7 2.4-2.9 1.5L3.6 15.5a1.9 1.9 0 0 1 0-3L16.7 1.9c1.2-.9 2.9 0 2.9 1.5zM40.6 3.4v21.2c0 1.5-1.7 2.4-2.9 1.5L24.6 15.5a1.9 1.9 0 0 1 0-3L37.7 1.9c1.2-.9 2.9 0 2.9 1.5z"/></svg></button>
+    <button class="mm-btn big" id="mmPlay"></button>
+    <button class="mm-btn" id="mmNext"><svg viewBox="0 0 44 28"><path d="M3.4 3.4v21.2c0 1.5 1.7 2.4 2.9 1.5l13.1-10.6a1.9 1.9 0 0 0 0-3L6.3 1.9C5.1 1 3.4 1.9 3.4 3.4zM24.4 3.4v21.2c0 1.5 1.7 2.4 2.9 1.5l13.1-10.6a1.9 1.9 0 0 0 0-3L27.3 1.9c-1.2-.9-2.9 0-2.9 1.5z"/></svg></button>
+    <button class="mm-btn exp" id="mmExpand" title="Развернуть"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="mm-progress"><i id="mmBar"></i></div>
+  </div>
+
+  <div class="upd" id="updBar" hidden>
+    <div class="upd-text"><b>Доступна новая версия <span id="updVer"></span></b><small>Обновление займёт меньше минуты, вход в ВК сохранится</small></div>
+    <button class="upd-btn" id="updBtn">Обновить</button>
+    <button class="upd-x" id="updX" title="Позже">✕</button>
+  </div>
+
+  <nav class="tabbar">
+    <button class="tab on" data-tab="player">
+      <svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9.5 8.4v7.2c0 .75.82 1.2 1.45.8l5.8-3.6c.6-.37.6-1.23 0-1.6l-5.8-3.6c-.63-.4-1.45.05-1.45.8z"/></svg><span>Плеер</span>
+    </button>
+    <button class="tab" data-tab="my">
+      <svg viewBox="0 0 24 24"><path d="M20.5 3.4v12.6a3.2 2.8 0 1 1-2.2-2.65V8.5L9.7 10.3v7.9a3.2 2.8 0 1 1-2.2-2.65V6.1c0-.75.5-1.4 1.25-1.55l10.3-2.2c.75-.15 1.45.4 1.45 1.05z"/></svg><span>Моя музыка</span>
+    </button>
+    <button class="tab" data-tab="search">
+      <svg viewBox="0 0 24 24"><path d="M10.4 3.5a6.9 6.9 0 1 1 0 13.8 6.9 6.9 0 0 1 0-13.8zM15.6 15.6l4.9 4.9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Поиск</span>
+    </button>
+    <button class="tab" data-tab="profile">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M4 20.2c0-3.9 3.6-6.4 8-6.4s8 2.5 8 6.4c0 .5-.4.8-.9.8H4.9c-.5 0-.9-.3-.9-.8z"/></svg><span>Профиль</span>
+    </button>
+  </nav>
+
+  <script src="native.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+release/
+promo/
+test-shots/
+.claude/
+CLAUDE.md
+*.log
+vk-dump*.html
+vk-active-row.html
+vk-row-hover.html
+tools/rcedit-x64.exe
+docs/README.md

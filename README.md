@@ -10,19 +10,19 @@
 
   <p>
     <a href="https://github.com/s8pph1ree/Pulse/releases/latest">
-      <img src="https://img.shields.io/badge/Скачать_для_Windows-fa2d48?style=for-the-badge&logo=windows&logoColor=white" alt="Скачать для Windows" />
+      <img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C_%D0%B4%D0%BB%D1%8F_Windows-fa2d48?style=for-the-badge&logo=windows&logoColor=white" alt="Скачать для Windows" />
     </a>
     <a href="#-безопасность-и-открытый-код">
-      <img src="https://img.shields.io/badge/Открытый_код-1f2328?style=for-the-badge&logo=github&logoColor=white" alt="Открытый код" />
+      <img src="https://img.shields.io/badge/%D0%9E%D1%82%D0%BA%D1%80%D1%8B%D1%82%D1%8B%D0%B9_%D0%BA%D0%BE%D0%B4-1f2328?style=for-the-badge&logo=github&logoColor=white" alt="Открытый код" />
     </a>
   </p>
 
   <p>
-    <a href="https://github.com/s8pph1ree/Pulse/releases/latest"><img src="https://img.shields.io/github/v/release/s8pph1ree/Pulse?style=flat-square&label=релиз&color=fa2d48" alt="Последняя версия" /></a>
-    <a href="https://github.com/s8pph1ree/Pulse/releases"><img src="https://img.shields.io/github/downloads/s8pph1ree/Pulse/total?style=flat-square&label=скачиваний&color=ff9f43" alt="Скачивания" /></a>
-    <a href="https://github.com/s8pph1ree/Pulse/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/s8pph1ree/Pulse/release.yml?style=flat-square&label=сборка" alt="Статус сборки" /></a>
+    <a href="https://github.com/s8pph1ree/Pulse/releases/latest"><img src="https://img.shields.io/github/v/release/s8pph1ree/Pulse?style=flat-square&label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7&color=fa2d48" alt="Последняя версия" /></a>
+    <a href="https://github.com/s8pph1ree/Pulse/releases"><img src="https://img.shields.io/github/downloads/s8pph1ree/Pulse/total?style=flat-square&label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&color=ff9f43" alt="Скачивания" /></a>
+    <a href="https://github.com/s8pph1ree/Pulse/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/s8pph1ree/Pulse/release.yml?style=flat-square&label=%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D0%B0" alt="Статус сборки" /></a>
     <a href="https://github.com/s8pph1ree/Pulse/attestations"><img src="https://img.shields.io/badge/GitHub-Attested_Build-2ea44f?style=flat-square&logo=github" alt="GitHub Attested Build" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/лицензия-MIT-3b82f6?style=flat-square" alt="Лицензия MIT" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-3b82f6?style=flat-square" alt="Лицензия MIT" /></a>
   </p>
 
   <p>

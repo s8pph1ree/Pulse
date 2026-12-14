@@ -83,7 +83,7 @@
 
 > [!NOTE]
 > **Если Windows SmartScreen показал синее окно «Система Windows защитила ваш компьютер»**  
-> Microsoft показывает это предупреждение для любых новых бесплатных программ без платного EV-сертификата (стоит сотни долларов в год). Нажмите **«Подробнее» → «Выполнить в любом случае»** — или заранее проверьте файл через VirusTotal / `gh attestation verify` ниже.
+> Microsoft показывает это предупреждение для любых новых бесплатных программ без платного EV-сертификата (стоит сотни долларов в год). Нажмите **«Подробнее» → «Выполнить в любом случае»** — или заранее проверьте файл через **Kaspersky OpenTIP**, **VirusTotal** или `gh attestation verify` ниже.
 
 ---
 
@@ -97,19 +97,19 @@
 - **Песочница и Electron Fuses** — оба окна изолированы (`sandbox: true`, `contextIsolation: true`, строгий `CSP`), в релизных сборках включены [Electron Fuses](build/after-pack.js), а обновления проверяются по `SHA-256`.
 
 <details>
-<summary><b>Как самостоятельно проверить подлинность установщика (SHA-256, Attestation, VirusTotal)</b></summary>
+<summary><b>Как самостоятельно проверить подлинность установщика (Kaspersky, VirusTotal, SHA-256, Attestation)</b></summary>
 
 <br />
 
-1. **Проверить криптографическую подпись GitHub** (гарантирует, что `.exe` собран именно из этого репозитория в GitHub Actions):
+1. **Проверить антивирусами (Kaspersky OpenTIP и VirusTotal)** — прямые ссылки на оба сканера по `SHA-256` файла есть в описании каждого [релиза](https://github.com/s8pph1ree/Pulse/releases/latest) (Kaspersky OpenTIP открывается в РФ без VPN).
+2. **Проверить криптографическую подпись GitHub** (гарантирует, что `.exe` собран именно из этого репозитория в GitHub Actions):
    ```powershell
    gh attestation verify Pulse-Setup-1.3.0.exe -R s8pph1ree/Pulse
    ```
-2. **Сверить контрольную сумму `SHA-256`** с хешем из `SHA256SUMS.txt` на странице релиза:
+3. **Сверить контрольную сумму `SHA-256`** с хешем из `SHA256SUMS.txt` на странице релиза:
    ```powershell
    Get-FileHash Pulse-Setup-1.3.0.exe -Algorithm SHA256
    ```
-3. **Посмотреть отчёт VirusTotal** — прямая ссылка для конкретного хеша есть в описании каждого релиза.
 4. **Полный список всех доменов**, к которым обращается приложение — в [SECURITY.md](SECURITY.md).
 
 </details>

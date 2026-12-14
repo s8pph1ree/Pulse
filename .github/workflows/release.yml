@@ -47,7 +47,7 @@ jobs:
           }
 
       - name: Build Windows installer (NSIS + Electron Fuses)
-        run: npm run dist
+        run: npx electron-builder --win nsis --publish never
 
       - name: Compute SHA-256 checksum
         id: hash

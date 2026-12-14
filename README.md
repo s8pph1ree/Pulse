@@ -22,7 +22,7 @@
     <a href="https://github.com/s8pph1ree/Pulse/releases"><img src="https://img.shields.io/github/downloads/s8pph1ree/Pulse/total?style=flat-square&label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&color=ff9f43" alt="Скачивания" /></a>
     <a href="https://github.com/s8pph1ree/Pulse/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/s8pph1ree/Pulse/release.yml?style=flat-square&label=%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D0%B0" alt="Статус сборки" /></a>
     <a href="https://github.com/s8pph1ree/Pulse/attestations"><img src="https://img.shields.io/badge/GitHub-Attested_Build-2ea44f?style=flat-square&logo=github" alt="GitHub Attested Build" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-3b82f6?style=flat-square" alt="Лицензия MIT" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-GPL--3.0-3b82f6?style=flat-square" alt="Лицензия GPL-3.0" /></a>
   </p>
 
   <p>
@@ -91,7 +91,7 @@
 
 «Пульс» сделан максимально прозрачным, чтобы любой мог убедиться, что программа ничего не крадёт и не содержит вирусов:
 
-- **100% открытый исходный код** под лицензией [MIT](LICENSE) — в репозитории только читаемый код (`main.js`, `vk-api.js`, `ui/`, `remote.js`, `discord.js`), **ни одного скрытого `.exe` или `.dll`**.
+- **100% открытый исходный код** под лицензией [GPL-3.0](LICENSE) — в репозитории только читаемый код (`main.js`, `vk-api.js`, `ui/`, `remote.js`, `discord.js`), **ни одного скрытого `.exe` или `.dll`**.
 - **Чистая облачная сборка (GitHub Actions)** — каждый `Pulse-Setup-*.exe` собирается автоматически на виртуальной машине Microsoft (`windows-latest`) роботом `github-actions[bot]`, а не на личном ПК, и получает криптографическую подпись [**GitHub Artifact Attestation**](https://github.com/s8pph1ree/Pulse/attestations).
 - **Нет своего сервера и телеметрии** — вход идёт только на официальном сайте `vk.ru` / `id.vk.ru` (программа не видит ваш пароль), а куки, настройки и статистика хранятся исключительно на вашем компьютере в `%APPDATA%\vk-player`.
 - **Песочница и Electron Fuses** — оба окна изолированы (`sandbox: true`, `contextIsolation: true`, строгий `CSP`), в релизных сборках включены [Electron Fuses](build/after-pack.js), а обновления проверяются по `SHA-256`.

@@ -3,6 +3,7 @@
   "productName": "Пульс",
   "version": "1.3.0",
   "description": "Пульс — плеер для ВК Музыки",
+  "license": "GPL-3.0-only",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

@@ -515,6 +515,28 @@ main {
 .round-btn:active { transform: scale(0.9); }
 .round-btn.on { background: var(--accent); color: #fff; }
 
+/* ---------- Поддержка на Boosty ---------- */
+.boosty-card {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border: 0; border-radius: 16px; text-align: left; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, rgba(241, 95, 44, 0.24), rgba(250, 45, 72, 0.14) 55%, #1c1c1e);
+  box-shadow: inset 0 0 0 1px rgba(241, 95, 44, 0.28);
+  transition: transform .2s var(--ease-out), filter .2s, box-shadow .2s;
+}
+.boosty-card:hover { transform: translateY(-1px); filter: brightness(1.08); box-shadow: inset 0 0 0 1px rgba(241, 95, 44, 0.5); }
+.boosty-card:active { transform: scale(0.985); }
+.boosty-ic {
+  width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center;
+  background: linear-gradient(135deg, #ff7b3b, #f15f2c);
+  box-shadow: 0 4px 12px rgba(241, 95, 44, 0.35);
+}
+.boosty-ic svg { width: 19px; height: 19px; fill: #fff; }
+.boosty-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.boosty-text b { font-size: 14px; font-weight: 700; color: #fff; }
+.boosty-text small { font-size: 12px; color: var(--text-2); line-height: 1.3; }
+.boosty-go { width: 16px; height: 16px; flex: none; color: var(--text-3); transition: transform .2s var(--ease-out), color .2s; }
+.boosty-card:hover .boosty-go { transform: translateX(2px); color: #fff; }
+
 /* ---------- О программе ---------- */
 .about { display: flex; align-items: center; gap: 12px; margin: 26px 4px 8px; color: var(--text-3); }
 .about .wave { height: 22px; }

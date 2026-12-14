@@ -15,6 +15,9 @@
     <a href="#-безопасность-и-открытый-код">
       <img src="https://img.shields.io/badge/%D0%9E%D1%82%D0%BA%D1%80%D1%8B%D1%82%D1%8B%D0%B9_%D0%BA%D0%BE%D0%B4-1f2328?style=for-the-badge&logo=github&logoColor=white" alt="Открытый код" />
     </a>
+    <a href="https://boosty.to/s8pph1re">
+      <img src="https://img.shields.io/badge/%D0%9F%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D1%82%D1%8C_%D0%BD%D0%B0_Boosty-f15f2c?style=for-the-badge&logo=boosty&logoColor=white" alt="Поддержать на Boosty" />
+    </a>
   </p>
 
   <p>
@@ -30,6 +33,7 @@
     <a href="#-установка">Установка</a> &nbsp;·&nbsp;
     <a href="#-безопасность-и-открытый-код">Безопасность</a> &nbsp;·&nbsp;
     <a href="#-сборка-из-исходников">Сборка из исходников</a> &nbsp;·&nbsp;
+    <a href="#%EF%B8%8F-поддержать-автора">Поддержать</a> &nbsp;·&nbsp;
     <a href="SECURITY.md">SECURITY.md</a>
   </p>
 
@@ -128,6 +132,18 @@ npm run dist
 ```
 
 Установщик появится в `release/Pulse-Setup-*.exe`. Для запуска без установки выполните `npm start`.
+
+---
+
+## ❤️ Поддержать автора
+
+«Пульс» — бесплатный проект с открытым исходным кодом без рекламы и скрытых сборов. Если плеер вам нравится и вы хотите поддержать разработку и выход новых фич:
+
+<p>
+  <a href="https://boosty.to/s8pph1re">
+    <img src="https://img.shields.io/badge/%D0%9F%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D1%82%D1%8C_%D0%BD%D0%B0_Boosty-f15f2c?style=for-the-badge&logo=boosty&logoColor=white" alt="Поддержать на Boosty" />
+  </a>
+</p>
 
 ---
 

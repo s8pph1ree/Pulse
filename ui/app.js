@@ -1859,6 +1859,7 @@ player.onSkip((a) => toast(`«${a.title}» не загрузился у ВК —
 
 // Плашка подписки — кнопка: открывает управление подпиской VK в браузере
 $('subCard').addEventListener('click', () => player.openSubs());
+$('boostyBtn')?.addEventListener('click', () => player.openBoosty());
 
 // ---------- Пульт с телефона ----------
 function renderRemote(r) {

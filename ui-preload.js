@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld('player', {
   onMaximized: (fn) => ipcRenderer.on('maximized', (_e, v) => fn(v)),
   subscription: () => ipcRenderer.invoke('subscription'),
   openSubs: () => ipcRenderer.send('open-subs'),
+  openBoosty: () => ipcRenderer.send('open-boosty'),
   logout: () => ipcRenderer.invoke('logout'),
   onMiniMode: (fn) => ipcRenderer.on('mini-mode', (_e, v) => fn(v)),
   saveCard: (dataUrl) => ipcRenderer.invoke('save-card', dataUrl),

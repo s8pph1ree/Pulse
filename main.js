@@ -1139,6 +1139,7 @@ function parseSubscription(text) {
 }
 ipcMain.handle('subscription', async () => parseSubscription(await readSubscriptionPage()));
 ipcMain.on('open-subs', () => require('electron').shell.openExternal('https://id.vk.ru/account/#/subs'));
+ipcMain.on('open-boosty', () => require('electron').shell.openExternal('https://boosty.to/s8pph1re'));
 
 async function readSubscriptionPage() {
   const w = new BrowserWindow({ show: false, width: 1000, height: 800, webPreferences: { partition: process.env.VKP_PART || 'persist:vk', backgroundThrottling: false } });

@@ -89,7 +89,7 @@ jobs:
           #### Проверка подлинности файла
           - **Файл:** ``$file``
           - **SHA-256:** ``$sha``
-          - **Kaspersky OpenTIP (работает в РФ без VPN):** https://opentip.kaspersky.com/$sha/results
+          - **Kaspersky OpenTIP (работает в РФ без VPN):** https://opentip.kaspersky.com/$sha/
           - **VirusTotal:** https://www.virustotal.com/gui/file/$sha
           - **Проверка подписи GitHub Attestation:**
             ``````powershell

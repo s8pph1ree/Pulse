@@ -43,7 +43,7 @@
     <tr>
       <td align="center"><img src="docs/player.png" width="245" alt="Плеер" /><br /><sub><b>Плеер и живой фон</b></sub></td>
       <td align="center"><img src="docs/search.png" width="245" alt="Поиск, подборки и чарт" /><br /><sub><b>Подборки дня и Чарт</b></sub></td>
-      <td align="center"><img src="docs/artist.png" width="245" alt="Профиль исполнителя" /><br /><sub><b>Профили артистов</b></sub></td>
+      <td align="center"><img src="docs/artist-toly-summer.png" width="245" alt="Профиль исполнителя TOLY SUMMER" /><br /><sub><b>Профили артистов</b></sub></td>
     </tr>
   </table>
 </div>

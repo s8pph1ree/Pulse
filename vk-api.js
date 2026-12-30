@@ -217,8 +217,8 @@ class VkApi {
     return audioItems(r).map(apiTrack);
   }
 
-  async getMix() {
-    const r = await this.callApi('audio.getStreamMixAudios', { mix_id: 'common', count: 20 });
+  async getMix(count = 20) {
+    const r = await this.callApi('audio.getStreamMixAudios', { mix_id: 'common', count: [40, 80].includes(count) ? count : 20 });
     return audioItems(r).map(apiTrack);
   }
 

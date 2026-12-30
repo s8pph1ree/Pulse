@@ -1,8 +1,26 @@
 // Собственный плеер «Пульса»: единый <audio> по прямым ссылкам из API ВК.
 // Играет все списки: «Моя музыка», поиск, исполнитель, чарт, подборки дня, VK Микс, друг, «Слушать вместе».
 (function () {
-  const audio = new Audio();
-  audio.preload = 'auto';
+  let audio;
+  function createPlayer() {
+    const el = audio = new Audio();
+    el.preload = 'auto';
+    const bind = (type, cb) => el.addEventListener(type, () => { if (el === audio) cb(); });
+    for (const ev of ['play', 'pause', 'loadedmetadata', 'seeked', 'volumechange']) bind(ev, () => emit(true));
+    bind('timeupdate', () => emit(false));
+    bind('ended', () => step(1, true));
+    bind('playing', () => {
+      if (NP.active && source === 'mix' && cur?.url) rememberMix(cur);
+    });
+    bind('error', () => { if (!radio.fallback()) onError(); });
+    bind('pause', () => { if (!audio.ended && Date.now() - loadAt > 1500) wantPlay = false; });
+    bind('play', () => { wantPlay = true; lastProgressAt = Date.now(); });
+    bind('timeupdate', () => { if (audio.currentTime !== lastTime) { lastTime = audio.currentTime; lastProgressAt = Date.now(); if (audio.currentTime > 2) fails = 0; } });
+    bind('seeking', () => { lastProgressAt = Date.now(); });
+    return el;
+  }
+  createPlayer();
+  const radio = window.installRadio(() => audio, createPlayer, () => wantPlay);
   const NP = window.NP = {
     active: false,
     hooks: { owned: () => false, volume: () => 1, toast: () => {}, onVolume: () => {} },
@@ -64,10 +82,6 @@
     lastSent = k; lastSentAt = Date.now();
     window.player.nativeState(st);
   }
-  for (const ev of ['play', 'pause', 'loadedmetadata', 'seeked', 'volumechange']) audio.addEventListener(ev, () => emit(true));
-  audio.addEventListener('timeupdate', () => emit(false));
-  audio.addEventListener('ended', () => step(1, true));
-  audio.addEventListener('error', () => onError());
 
   async function load(p, autoplay = true) {
     const my = ++token;
@@ -89,29 +103,25 @@
     }
     // vkId — настоящий трек ВК (для треков, найденных по названию): нужен, чтобы добавить его в «Мою музыку»
     cur = { ...t, url: c.url, cover: t.cover || c.cover || '', dur: c.dur || 0, retried: false, vkId: c.vkId || (/^aid:/.test(t.id) ? t.id : ''), key: c.key || t.key };
-    audio.src = c.url;
+    radio.source(c.url);
     audio.volume = NP.hooks.volume();
     if (startAt) { const at = startAt; startAt = 0; audio.addEventListener('loadedmetadata', () => { if (my === token) audio.currentTime = at; }, { once: true }); }
     wantPlay = !!autoplay; lastProgressAt = loadAt = Date.now();
     if (autoplay) audio.play().catch(() => {});
     // заранее берём ссылки на следующие треки — переключение без задержки
-    if (source === 'mix' && order.length - pos <= 3) moreMix();
-    const next = [1, 2].map((d) => list[order[(pos + d) % order.length]]);
+    if (source === 'mix' && order.length - pos <= 6) moreMix();
+    const next = [1, 2].map((d) => list[order[source === 'mix' ? pos + d : (pos + d) % order.length]]);
     setTimeout(() => { if (my === token) resolve(next).catch(() => {}); }, 1500);
   }
   // Трек заглючил (ошибка, не грузится, завис) — просто следующий
   let wantPlay = false, lastProgressAt = 0, lastTime = -1, loadAt = 0;
   // пауза пришла не от нас (наушники, система) — это не зависание
-  audio.addEventListener('pause', () => { if (!audio.ended && Date.now() - loadAt > 1500) wantPlay = false; });
-  audio.addEventListener('play', () => { wantPlay = true; lastProgressAt = Date.now(); });
   function skipBroken() {
     if (!NP.active) return;
     if (++fails > 6) { fails = 0; wantPlay = false; audio.pause(); NP.hooks.toast('Треки не загружаются — проверьте интернет'); return; }
     NP.hooks.toast('Трек не загрузился — включаю следующий');
     step(1, true);
   }
-  audio.addEventListener('timeupdate', () => { if (audio.currentTime !== lastTime) { lastTime = audio.currentTime; lastProgressAt = Date.now(); if (audio.currentTime > 2) fails = 0; } });
-  audio.addEventListener('seeking', () => { lastProgressAt = Date.now(); });
   setInterval(() => {
     if (!NP.active || !wantPlay || !cur || !cur.url) return;
     if (Date.now() - lastProgressAt > 10000) { lastProgressAt = Date.now(); skipBroken(); }
@@ -127,7 +137,7 @@
       cache.delete(t.id);
       const [c] = await resolve([t]).catch(() => [null]);
       if (my !== token) return;
-      if (c && c.url) { audio.src = c.url; audio.currentTime = at; audio.play().catch(() => {}); return; }
+      if (c && c.url) { radio.source(c.url); audio.currentTime = at; audio.play().catch(() => {}); return; }
     }
     skipBroken();
   }
@@ -141,30 +151,71 @@
     }
     return startIdx;
   }
-  let mixLoading = null;
+  const historyKey = 'vkMixRecent';
+  const mixName = t => [t.artist, t.title].join('|').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+  let recent = [], mixLoading = null, mixEnded = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(historyKey));
+    if (Array.isArray(saved)) recent = saved.filter(x => x?.id && x.name).slice(-200);
+  } catch {}
+  function rememberMix(t) {
+    const name = mixName(t);
+    recent = recent.filter(x => x.id !== t.id && x.name !== name);
+    recent.push({ id: t.id, name });
+    if (recent.length > 200) recent.shift();
+    try { localStorage.setItem(historyKey, JSON.stringify(recent)); } catch {}
+  }
+  async function freshMix(queue, valid) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await new Promise(done => setTimeout(done, 600 * attempt));
+      if (!valid()) break;
+      const batch = await window.player.nativeMix(20 << attempt).catch(() => []);
+      if (!valid()) break;
+      const ids = new Set(recent.map(x => x.id)), names = new Set(recent.map(x => x.name));
+      for (const t of queue) { ids.add(t.id); names.add(mixName(t)); }
+      const fresh = batch.filter(t => {
+        if (!t?.id || !t.title || ids.has(t.id) || names.has(mixName(t))) return false;
+        ids.add(t.id); names.add(mixName(t));
+        return true;
+      });
+      if (fresh.length) return fresh;
+    }
+    return [];
+  }
   async function moreMix() {
-    if (!mixLoading) {
+    if (mixLoading?.queue !== list) {
       const queue = list;
-      mixLoading = window.player.nativeMix().then((got) => {
-        if (!NP.active || source !== 'mix' || list !== queue) return;
-        const have = new Set(list.map((t) => t.id));
+      const valid = () => NP.active && source === 'mix' && list === queue;
+      const promise = freshMix(queue, valid).then((got) => {
+        if (!valid()) return;
         for (const g of got) {
-          if (have.has(g.id)) continue;
-          have.add(g.id);
           if (g.url) cache.set(g.id, { url: g.url, cover: g.cover, dur: g.dur, at: Date.now() });
           list.push(g);
           order.push(list.length - 1);
         }
-      }).catch(() => {}).finally(() => { mixLoading = null; });
+      }).finally(() => { if (mixLoading?.queue === queue) mixLoading = null; });
+      mixLoading = { queue, promise };
     }
-    return mixLoading;
+    return mixLoading.promise;
   }
   async function step(d, auto) {
     if (!order.length) return;
     if (!auto) fails = 0;
     if (source === 'mix') {
       // Микс не повторяется по кругу: в конце подгружаем следующую пачку
-      if (pos + d >= order.length) { const my = token; await moreMix(); if (my !== token) return; }
+      if (pos + d >= order.length) {
+        const my = token;
+        wantPlay = false;
+        await moreMix();
+        if (my !== token) return;
+        if (pos + d >= order.length) {
+          mixEnded = true;
+          audio.pause(); emit(true);
+          NP.hooks.toast('Нет новых треков VK Микса. Нажмите ▶, чтобы повторить запрос');
+          return;
+        }
+      }
+      mixEnded = false;
       if (pos + d < 0) return load(0);
       if (pos + d < order.length) return load(pos + d);
     }
@@ -180,6 +231,7 @@
       if (t.url && !urlFresh(cache.get(t.id))) cache.set(t.id, { url: t.url, cover: t.cover, dur: t.dur, at: Date.now() });
     }
     const start = Math.max(0, list.findIndex((t) => t.id === (tracks[index] || {}).id));
+    mixEnded = false;
     source = opts.source || (opts.shuffle ? 'shuffle' : 'list');
     sourceTitle = opts.sourceTitle || '';
     if (opts.shuffle != null) shuffle = !!opts.shuffle;
@@ -202,10 +254,13 @@
   };
   // VK Микс своим плеером
   NP.playMix = async function () {
-    const got = await window.player.nativeMix().catch(() => []);
+    const my = token;
+    const got = await freshMix([], () => my === token);
+    if (my !== token) return true;
     if (!got.length) return false;
     for (const g of got) if (g.url) cache.set(g.id, { url: g.url, cover: g.cover, dur: g.dur, at: Date.now() });
     const first = (await resolve(got.slice(0, 5)).catch(() => [])).findIndex((g) => g?.url);
+    if (my !== token) return true;
     if (first < 0) return false;
     return NP.play(got, first, { source: 'mix', sourceTitle: 'VK Микс', shuffle: false });
   };
@@ -233,6 +288,7 @@
       return;
     }
     if (type === 'setShuffle') {
+      if (NP.active && source === 'mix') return;
       shuffle = !!value;
       if (!NP.active) return;
       const now = order[pos];
@@ -246,6 +302,7 @@
       return;
     }
     if (!NP.active) return;
+    if (type === 'toggle' && mixEnded) return step(1);
     if (type === 'toggle') { if (audio.paused) { wantPlay = true; lastProgressAt = Date.now(); audio.play().catch(() => {}); } else { wantPlay = false; audio.pause(); } }
     else if (type === 'next') step(1);
     else if (type === 'prev') { if ((audio.currentTime || 0) > 3) audio.currentTime = 0; else step(-1); }

@@ -45,6 +45,7 @@ if (process.env.VKP_INSPECT) app.commandLine.appendSwitch('remote-debugging-port
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let win, vk, ui, tray;
+require('./radio')(ipcMain, () => ui?.webContents);
 let miniPrev = null, wasMax = false;
 const vkVisible = false; // сайт ВК на экране только для входа (loginMode)
 let loginMode = false;   // ВК показан, потому что нужен вход
@@ -372,8 +373,8 @@ ipcMain.handle('native-resolve', async (_e, list) => {
   try { return await vkApi.resolveTracks(list); } catch (e) { vlog('native-resolve', e.message); return []; }
 });
 // VK Микс: бесконечный поток — каждый запрос даёт следующую пачку треков
-ipcMain.handle('native-mix', async () => {
-  try { return await vkApi.getMix(); } catch (e) { vlog('native-mix', e.message); return []; }
+ipcMain.handle('native-mix', async (_event, count) => {
+  try { return await vkApi.getMix(count); } catch (e) { vlog('native-mix', e.message); return []; }
 });
 ipcMain.handle('native-playlist', async (e, playlist) => {
   if (e.sender !== ui?.webContents) return [];
@@ -407,6 +408,7 @@ function createWindow() {
   ui = new WebContentsView({
     webPreferences: {
       preload: path.join(__dirname, 'ui-preload.js'),
+      backgroundThrottling: false,
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,

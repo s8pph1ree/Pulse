@@ -36,6 +36,10 @@ setInterval(() => dumpStore(false), 20000);
 window.addEventListener('beforeunload', () => dumpStore(true));
 
 contextBridge.exposeInMainWorld('player', {
+  radioSet: on => ipcRenderer.send('radio-set', !!on),
+  radioBlocked: on => ipcRenderer.send('radio-blocked', !!on),
+  radioData: data => ipcRenderer.send('radio-data', data),
+  onRadio: fn => { ipcRenderer.on('radio-state', (_e, state) => fn(state)); },
   storeBackup: () => { try { return ipcRenderer.sendSync('store-get'); } catch { return null; } },
   cmd: (type, value) => ipcRenderer.send('cmd', { type, value }),
   win: (action) => ipcRenderer.send('win', action),
@@ -60,7 +64,7 @@ contextBridge.exposeInMainWorld('player', {
   nativeState: (st) => ipcRenderer.send('native-state', st),
   nativeResolve: (list) => ipcRenderer.invoke('native-resolve', list),
   nativeSearch: (q) => ipcRenderer.invoke('native-search', q),
-  nativeMix: () => ipcRenderer.invoke('native-mix'),
+  nativeMix: count => ipcRenderer.invoke('native-mix', count),
   nativePlaylist: (playlist) => ipcRenderer.invoke('native-playlist', playlist),
   onNativeCmd: (fn) => ipcRenderer.on('native-cmd', (_e, c) => fn(c)),
   onRemoteCmd: (fn) => ipcRenderer.on('remote-cmd', (_e, c) => fn(c)),

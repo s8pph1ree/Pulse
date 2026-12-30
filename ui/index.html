@@ -167,6 +167,9 @@
     <div class="group" id="hkList"></div>
     <button class="group reset" id="hkReset">Сбросить по умолчанию</button>
     <p class="sheet-hint">Медиа-клавиши клавиатуры и наушников работают всегда.</p>
+    <h3 class="sec-title">Off Orbit</h3>
+    <div class="group hk-row"><div class="hk-label">Радио в фургоне<small id="radioNote" style="color:var(--text-3)"></small></div>
+      <button class="switch" id="radioSwitch" role="switch" aria-label="Радио в фургоне"><i></i></button></div>
     <h3 class="sec-title">Discord</h3>
     <div class="group hk-row"><div class="hk-label">Статус «Слушает» в Discord<small id="dcNote" style="color:var(--text-3)"></small></div>
       <button class="switch" id="dcSwitch" role="switch"><i></i></button></div>
@@ -325,6 +328,7 @@
     </button>
   </nav>
 
+  <script src="radio.js"></script>
   <script src="native.js"></script>
   <script src="app.js"></script>
 </body>

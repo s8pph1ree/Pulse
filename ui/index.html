@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; img-src * data: blob:; media-src https: blob:; style-src 'self' 'unsafe-inline'">
-  <title>Пульс</title>
+  <title>SONAR</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="splash" id="splash">
     <div class="splash-logo">
       <span class="wave big"><i></i><i></i><i></i><i></i><i></i></span>
-      <span class="app-name splash-name">Пульс</span>
+      <span class="app-name splash-name">SONAR</span>
     </div>
     <div class="splash-bar"><div id="splashFill"></div></div>
     <div class="splash-text" id="splashText">Запуск…</div>
@@ -21,9 +21,9 @@
   <div class="bg-dim"></div>
 
   <header class="titlebar">
-    <div class="brand" id="brand"><span class="wave"><i></i><i></i><i></i><i></i></span><span class="app-name">Пульс</span></div>
+    <div class="brand" id="brand"><span class="wave"><i></i><i></i><i></i><i></i></span><span class="app-name">SONAR</span></div>
     <div class="drag" id="tbTitle"></div>
-    <button class="back-app" id="backApp" hidden>← Вернуться в Пульс</button>
+
     <button class="tb" id="setBtn" title="Настройки"><span class="new-dot" id="newDot" hidden>NEW</span>
       <svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.47.47 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>
     </button>
@@ -51,7 +51,7 @@
     <div class="art-wrap paused" id="artWrap">
       <div class="art-ph">
         <svg viewBox="0 0 64 64">
-          <defs><linearGradient id="phg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9f43"/><stop offset=".5" stop-color="#fa2d48"/><stop offset="1" stop-color="#c86bff"/></linearGradient></defs>
+          <defs><linearGradient id="phg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#51ead9"/><stop offset=".5" stop-color="#488cff"/><stop offset="1" stop-color="#c86bff"/></linearGradient></defs>
           <path fill="url(#phg)" d="M25 46.5V17.4c0-1.6 1.1-3 2.7-3.3l20-4.1c2-.4 3.8 1.1 3.8 3.1V41a7.5 6.5 0 1 1-4-5.7V22.6l-18.5 3.8v20.1a7.5 6.5 0 1 1-4-5.7"/>
         </svg>
       </div>
@@ -62,7 +62,7 @@
 
     <section class="meta">
       <div class="meta-text">
-        <div class="src-badge" id="srcBadge" hidden><span class="src-dot"></span><span id="srcText">VK Микс</span></div>
+        <div class="src-badge" id="srcBadge" hidden><span class="src-dot"></span><span id="srcText">SONAR MIX</span></div>
         <div class="title" id="title">Ничего не играет</div>
         <div class="artist" id="artist">Выберите трек в «Моей музыке»</div>
       </div>
@@ -107,7 +107,7 @@
       <div class="mix-orb">
         <svg viewBox="0 0 24 24"><g transform="translate(-1.25 .25)"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z"/><path d="M19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1-2.1-.9 2.1-.9z" opacity=".75"/></g></svg>
       </div>
-      <div class="mix-text"><div class="mix-title">VK Микс</div><div class="mix-sub" id="mixSub">Бесконечный поток под ваш вкус</div></div>
+      <div class="mix-text"><div class="mix-title">SONAR MIX</div><div class="mix-sub" id="mixSub">По вашим любимым трекам</div></div>
       <div class="mix-play" id="mixPlay">
         <svg id="mixIcPlay" viewBox="0 0 32 32"><path d="M11 7.3v17.4c0 1 1.1 1.6 2 1.1l12.6-8.7c.7-.5.7-1.6 0-2.1L13 6.2c-.9-.6-2 .1-2 1.1z"/></svg>
         <svg id="mixIcPause" viewBox="0 0 32 32" hidden><rect x="7" y="5" width="6.5" height="22" rx="1.6"/><rect x="18.5" y="5" width="6.5" height="22" rx="1.6"/></svg>
@@ -121,7 +121,7 @@
       <h3 class="sec-title">Недавно прослушанные</h3>
       <div class="recent-row" id="recentRow"></div>
     </div>
-    <div class="sortbar" id="sortBar" hidden>
+    <div id="sonarTools"></div><input hidden type="file" id="sonarFiles" accept="audio/*" multiple><div class="sortbar" id="sortBar" hidden>
       <button class="sort-btn" id="sortBtn">
         <svg viewBox="0 0 24 24"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span id="sortLabel">По дате добавления (новые)</span>
@@ -138,9 +138,9 @@
       <h3 class="sec-title">Плейлисты дня</h3>
       <div class="cards" id="dailyCards"></div>
       <div class="empty" id="dailyEmpty" role="status">Загружаем плейлисты дня…</div>
-      <h3 class="sec-title">Чарт VK Музыки</h3>
+      <h3 class="sec-title">В эфире SONAR</h3>
       <div class="chart" id="chartList"></div>
-      <div class="empty" id="discoverEmpty" role="status">Загружаем чарт VK Музыки…</div>
+      <div class="empty" id="discoverEmpty" role="status">Загружаем подборку SONAR…</div>
     </div>
     <div class="list" id="list"></div>
     <div class="empty" id="empty">Загрузка…</div>
@@ -168,7 +168,7 @@
     <button class="group reset" id="hkReset">Сбросить по умолчанию</button>
     <p class="sheet-hint">Медиа-клавиши клавиатуры и наушников работают всегда.</p>
     <h3 class="sec-title">Off Orbit</h3>
-    <div class="group hk-row"><div class="hk-label">Радио в фургоне<small id="radioNote" style="color:var(--text-3)"></small></div>
+    <div class="group hk-row"><div class="hk-label">Off Orbit · только свои файлы<small id="radioNote" style="color:var(--text-3)"></small></div>
       <button class="switch" id="radioSwitch" role="switch" aria-label="Радио в фургоне"><i></i></button></div>
     <h3 class="sec-title">Discord</h3>
     <div class="group hk-row"><div class="hk-label">Статус «Слушает» в Discord<small id="dcNote" style="color:var(--text-3)"></small></div>
@@ -199,21 +199,21 @@
     <h3 class="sec-title">Внешний вид</h3>
     <div class="group hk-row"><div class="hk-label">Виниловый режим <span class="new-pill">NEW</span><small style="color:var(--text-3)">Обложка крутится как пластинка</small></div>
       <button class="switch" id="vinylSwitch" role="switch"><i></i></button></div>
-    <h3 class="sec-title">Аккаунт ВК</h3>
+    <h3 class="sec-title">Аккаунт SONAR</h3>
     <div class="group acc">
       <div class="acc-ava" id="accAva"></div>
-      <div class="acc-text"><div class="acc-name" id="accName">ВКонтакте</div><div class="acc-sub">Вход выполнен</div></div>
+      <div class="acc-text"><div class="acc-name" id="accName">SONAR</div><div class="acc-sub">Вход выполнен</div></div>
     </div>
-    <button class="group reset danger" id="logoutBtn">Выйти из аккаунта ВК</button>
+    <button class="group reset danger" id="logoutBtn">Выйти из аккаунта SONAR</button>
     <h3 class="sec-title">Поддержка проекта</h3>
     <button class="boosty-card" id="boostyBtn" title="Открыть Boosty автора">
       <span class="boosty-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7.2-4.6-9.3-8.6C1 9.1 2.7 5.2 6.4 4.6c2.1-.3 4.1.7 5.6 2.4 1.5-1.7 3.5-2.7 5.6-2.4 3.7.6 5.4 4.5 3.7 7.8C19.2 16.4 12 21 12 21z"/></svg></span>
-      <span class="boosty-text"><b>Поддержать автора на Boosty</b><small>«Пульс» бесплатный — поддержка помогает развитию</small></span>
+      <span class="boosty-text"><b>Поддержать автора на Boosty</b><small>«SONAR» бесплатный — поддержка помогает развитию</small></span>
       <svg class="boosty-go" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <div class="about">
       <span class="wave"><i></i><i></i><i></i><i></i></span>
-      <div><div class="about-name">Пульс</div><div class="about-ver" id="appVersion">Версия …</div></div>
+      <div><div class="about-name">SONAR</div><div class="about-ver" id="appVersion">Версия …</div></div>
     </div>
   </section>
 
@@ -221,13 +221,9 @@
   <section class="listview profile" id="profileView" hidden>
     <div class="pf-head">
       <div class="pf-ava" id="pfAva"></div>
-      <div><div class="pf-name" id="pfName">Профиль</div><div class="pf-sub">ВКонтакте · Музыка</div></div>
+      <div><div class="pf-name" id="pfName">Профиль</div><div class="pf-sub">SONAR · Музыка</div></div>
     </div>
-    <div class="sub-card" id="subCard" role="button" tabindex="0" title="Управление подпиской VK">
-      <div class="sub-ic"><svg viewBox="8 6 50 50"><path d="M25 46.5V17.4c0-1.6 1.1-3 2.7-3.3l20-4.1c2-.4 3.8 1.1 3.8 3.1V41a7.5 6.5 0 1 1-4-5.7V22.6l-18.5 3.8v20.1a7.5 6.5 0 1 1-4-5.7"/></svg></div>
-      <div class="sub-text"><div class="sub-title" id="subTitle">VK Музыка</div><div class="sub-sub" id="subSub">Проверяем подписку…</div></div>
-      <span class="sub-go">Управлять<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    </div>
+    <section id="sonarAccount"></section>
     <div class="pf-grid">
       <div class="pf-stat"><b id="stTracks">—</b><span>треков в «Моей музыке»</span></div>
       <div class="pf-stat"><b id="stLib">—</b><span>общая длительность</span></div>
@@ -245,8 +241,8 @@
     <h3 class="sec-title">Любимые исполнители</h3>
     <div class="pf-bars" id="pfArtists"></div>
     <h3 class="sec-title">Друзья</h3>
-    <div class="pf-friends" id="pfFriends"><div class="empty">Загружаем друзей…</div></div>
-    <p class="sheet-hint">Статистику прослушивания «Пульс» ведёт сам на этом компьютере — ВК её не передаёт.</p>
+    <section id="sonarFriends"></section><div class="pf-friends" id="pfFriends"><div class="empty">Загружаем друзей…</div></div>
+    <p class="sheet-hint">Статистику прослушивания «SONAR» ведёт сам на этом компьютере.</p>
   </section>
 
   <section class="sheet friend-sheet" id="friendSheet" hidden>
@@ -291,7 +287,7 @@
 
   <div class="confirm" id="confirm" hidden>
     <div class="confirm-box">
-      <div class="confirm-title">Выйти из аккаунта ВК?</div>
+      <div class="confirm-title">Выйти из аккаунта SONAR?</div>
       <div class="confirm-text">Программа забудет вход и данные аккаунта. Войти снова можно по QR-коду.</div>
       <div class="confirm-btns"><button id="confirmNo">Отмена</button><button class="danger" id="confirmYes">Выйти</button></div>
     </div>
@@ -308,7 +304,7 @@
   </div>
 
   <div class="upd" id="updBar" hidden>
-    <div class="upd-text"><b>Доступна новая версия <span id="updVer"></span></b><small>Обновление займёт меньше минуты, вход в ВК сохранится</small></div>
+    <div class="upd-text"><b>Доступна новая версия <span id="updVer"></span></b><small>Обновление займёт меньше минуты, вход в SONAR сохранится</small></div>
     <button class="upd-btn" id="updBtn">Обновить</button>
     <button class="upd-x" id="updX" title="Позже">✕</button>
   </div>
@@ -328,8 +324,8 @@
     </button>
   </nav>
 
-  <script src="radio.js"></script>
+  <script src="mix.js"></script><script src="catalog.js"></script><script src="radio.js"></script>
   <script src="native.js"></script>
   <script src="app.js"></script>
-</body>
+<dialog id="sonarDialog"></dialog><script src="community.js"></script></body>
 </html>

@@ -1,36 +1,8 @@
-// Рендер иконки «Волны» из SVG в PNG 1024×1024 (запуск: electron tools/render-icon.js)
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
-// 5 полос эквалайзера, симметрично: высоты 0.34 / 0.6 / 0.84 / 0.6 / 0.34 от области
-const W = 1024, bw = 92, gap = 52, cx = 512, cy = 512, maxH = 560;
-const hs = [0.34, 0.6, 0.84, 0.6, 0.34];
-const total = hs.length * bw + (hs.length - 1) * gap;
-const bars = hs.map((h, i) => {
-  const x = cx - total / 2 + i * (bw + gap), hh = maxH * h;
-  return `<rect x="${x}" y="${cy - hh / 2}" width="${bw}" height="${hh}" rx="${bw / 2}" fill="url(#bar)"/>`;
-}).join('');
-
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}">
-<defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#ffb04a"/><stop offset=".45" stop-color="#fa2d48"/><stop offset="1" stop-color="#8a1cff"/>
-  </linearGradient>
-  <radialGradient id="glow" cx=".28" cy=".18" r=".75">
-    <stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/>
-  </radialGradient>
-  <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffe3ea"/>
-  </linearGradient>
-  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#5a0020" flood-opacity=".35"/></filter>
-</defs>
-<rect x="24" y="24" width="976" height="976" rx="228" fill="url(#bg)"/>
-<rect x="24" y="24" width="976" height="976" rx="228" fill="url(#glow)"/>
-<rect x="25.5" y="25.5" width="973" height="973" rx="226.5" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>
-<g filter="url(#sh)">${bars}</g>
-</svg>`;
-
+const svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"o\" x1=\".15\" y1=\"0\" x2=\".85\" y2=\"1\"><stop stop-color=\"#57ffe0\"/><stop offset=\".46\" stop-color=\"#429cff\"/><stop offset=\"1\" stop-color=\"#9d54ff\"/></linearGradient></defs><path fill=\"url(#o)\" d=\"M104 48A43 43 0 1 0 104 80L83 91A33 33 0 1 1 83 37Z\"/><path fill=\"url(#o)\" d=\"M52 44Q51 38 58 41L103 60Q110 64 103 68L58 87Q51 90 52 84L60 64Z\"/><path fill=\"#fff\" d=\"M52 44Q51 38 58 41L103 60Q110 64 103 68L58 87Q51 90 52 84L60 64Z\" opacity=\".92\"/></svg>";
 app.whenReady().then(async () => {
   const w = new BrowserWindow({ width: 200, height: 200, show: false });
   await w.loadURL('data:text/html,<html><body></body></html>');

@@ -71,11 +71,11 @@ class DiscordPresence {
   // Состояние плеера → статус. На паузе и без трека — статус убираем.
   update(s) {
     if (!this.enabled) return;
-    // без трека или на паузе — всё равно показываем «Пульс», просто без таймера
+    // без трека или на паузе — всё равно показываем «SONAR», просто без таймера
     if (!s || !s.title || s.paused) {
       const idle = { type: 2, details: s && s.title ? String(s.title).slice(0, 120) : 'Выбирает музыку',
-        state: s && s.title ? 'На паузе' : 'Пульс — плеер для ВК Музыки',
-        assets: { large_image: 'logo', large_text: 'Пульс — плеер для ВК Музыки' } };
+        state: s && s.title ? 'На паузе' : 'SONAR',
+        assets: { large_image: 'logo', large_text: 'SONAR' } };
       this.send(idle); return;
     }
     const now = Date.now();
@@ -83,12 +83,12 @@ class DiscordPresence {
     const act = {
       type: 2, // «Слушает»
       details: String(s.title).slice(0, 120),
-      state: String(s.artist || 'ВКонтакте').slice(0, 120),
+      state: String(s.artist || 'SONAR').slice(0, 120),
       timestamps: s.duration ? { start, end: start + Math.round(s.duration * 1000) } : { start },
       assets: {
-        // всегда логотип «Пульса» (картинка «logo» из Art Assets приложения в Discord)
+        // всегда логотип «SONAR» (картинка «logo» из Art Assets приложения в Discord)
         large_image: 'logo',
-        large_text: s.sourceTitle || 'Пульс — плеер для ВК Музыки',
+        large_text: s.sourceTitle || 'SONAR',
       },
     };
     // время не дёргаем каждые 250 мс: обновляем, только если сдвиг больше 3 с

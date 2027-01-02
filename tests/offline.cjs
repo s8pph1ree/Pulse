@@ -1,6 +1,6 @@
 const {app,dialog}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
-const dir=path.resolve('release-beta3/win-unpacked/resources'),base=path.join(dir,'app.asar'),file=path.join(base,'main.js');
+const dir=path.resolve('release/win-unpacked/resources'),base=path.join(dir,'app.asar'),file=path.join(base,'main.js');
 const tmp=fs.mkdtempSync(path.join(app.getPath('temp'),'pulse-dry-'));
 app.commandLine.appendSwitch('host-resolver-rules','MAP * ~NOTFOUND');
 let dialogs=0;

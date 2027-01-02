@@ -20,7 +20,7 @@ if (process.env.VKP_SCALE) app.commandLine.appendSwitch('force-device-scale-fact
 app.setPath('userData', path.join(app.getPath('appData'), 'pulse-beta-131'));
 // У рабочей версии свой ID в Windows, у тестовой (electron.exe) — другой,
 // чтобы иконка на панели задач всегда вела на Волна.exe
-const APP_ID = app.isPackaged ? 'ru.volna.player.beta' : 'ru.volna.player.dev';
+const APP_ID = app.isPackaged ? 'ru.volna.player' : 'ru.volna.player.dev';
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 
 // Медиа-клавиши обрабатываем сами через globalShortcut, чтобы не было двойных нажатий.
@@ -1290,7 +1290,7 @@ ipcMain.handle('hires-art', async (_e, { title, artist }) => {
   return url;
 });
 
-ipcMain.handle('get-version', () => app.getVersion());
+ipcMain.handle('get-version', () => app.getVersion() + '-beta');
 ipcMain.handle('get-state', () => lastState);
 
 app.whenReady().then(async () => {
@@ -1304,7 +1304,7 @@ app.whenReady().then(async () => {
   limited=readSettings().limited!==false;
   const held = previousStop() === 'vk';
   const {response,checkboxChecked} = await require('electron').dialog.showMessageBox({
-    type:'warning',title:'Пульс · 1.3.1-beta.3',...(!saved?{checkboxLabel:'Сохранить вход и медиатеку на этом компьютере',checkboxChecked:false}:{}),message: held ? 'Прошлый сеанс остановлен после отказа ВК' : 'Подключиться к ВК?',
+    type:'warning',title:'Пульс · 1.3.2-beta',...(!saved?{checkboxLabel:'Сохранить вход и медиатеку на этом компьютере',checkboxChecked:false}:{}),message: held ? 'Прошлый сеанс остановлен после отказа ВК' : 'Подключиться к ВК?',
     detail:'Для поиска и VK Микса используется токен веб-сеанса ВК. Возможна заморозка аккаунта даже без VPN. Если ВК сообщил о взломе, закройте приложение и проверьте аккаунт в ВК.',
     buttons:['Закрыть',held ? 'Проверил аккаунт в ВК, продолжить' : 'Продолжить'],defaultId:0,cancelId:0
   });

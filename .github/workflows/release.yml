@@ -21,7 +21,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -46,8 +46,11 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
 
+      - name: Unit tests
+        run: npm test
+
       - name: Build Windows installer (NSIS + Electron Fuses)
-        run: npx electron-builder --win nsis --publish never
+        run: npm run dist
 
       - name: Compute SHA-256 checksum
         id: hash
@@ -72,37 +75,11 @@ jobs:
         with:
           subject-path: release/Pulse-Setup-*.exe
 
-      - name: Publish GitHub Release
+      - name: Stage installer for verification
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = "${{ steps.hash.outputs.tag }}"
-          $ver = "${{ steps.hash.outputs.ver }}"
           $file = "${{ steps.hash.outputs.file }}"
-          $sha = "${{ steps.hash.outputs.sha256 }}"
-          $notes = @"
-          ### Пульс $ver
-
-          Установщик собран автоматически на чистой виртуальной машине **GitHub Actions** (``windows-latest``) напрямую из исходного кода этого коммита с включёнными Electron Fuses.
-
-          #### Проверка подлинности файла
-          - **Файл:** ``$file``
-          - **SHA-256:** ``$sha``
-          - **Kaspersky OpenTIP (работает в РФ без VPN):** https://opentip.kaspersky.com/$sha/
-          - **VirusTotal:** https://www.virustotal.com/gui/file/$sha
-          - **Проверка подписи GitHub Attestation:**
-            ``````powershell
-            gh attestation verify $file -R ${{ github.repository }}
-            ``````
-          "@
-          $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
-          $notes | Set-Content -Encoding utf8 $notesFile
-
-          $exists = gh release view $tag -R ${{ github.repository }} 2>$null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag "release/$file" "release/SHA256SUMS.txt" --clobber -R ${{ github.repository }}
-            gh release edit $tag --title "Пульс $ver" --notes-file $notesFile -R ${{ github.repository }}
-          } else {
-            gh release create $tag "release/$file" "release/SHA256SUMS.txt" --title "Пульс $ver" --notes-file $notesFile -R ${{ github.repository }}
-          }
+          gh release create $tag "release/$file" "release/SHA256SUMS.txt" --draft --verify-tag --title "Пульс 1.3.2-beta" --notes "Сборка проходит проверку перед публикацией."

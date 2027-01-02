@@ -1148,7 +1148,8 @@ function goMusic(why) {
     if (vk.webContents.isLoadingMainFrame()) return;
     return pageUnavailable('ВК не открыл раздел музыки');
   }
-  redirected = true;
+  // A manual retry starts a new navigation, not a duplicate site redirect.
+  redirected = why !== 'button';
   setPageIssue('');
   vlog('back to music:', why);
   vkUnloaded = false;

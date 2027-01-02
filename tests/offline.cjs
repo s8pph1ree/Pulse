@@ -72,6 +72,9 @@ async function verify(){
   await wait();
   assert.equal(offlineLoads,before+2);
   assert.equal(pageIssue,'');
+  await handleLoginPage('https://vk.ru/feed',true);
+  await assertPlayer();
+  assert.equal(offlineLoads,before+3);
   console.log('Login return, pending and duplicate redirects, manual retry OK');
   const info=await js("player.securityInfo()");
   if(info.remember!==process.argv.includes('--persist') || vk.webContents.session.isPersistent()!==info.remember || ui.webContents.session.isPersistent()) return app.exit(1);

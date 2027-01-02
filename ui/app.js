@@ -1208,7 +1208,7 @@ function renderSafety(info) {
   $('safeStatus').textContent=info.connected?'Сеанс ВК активен':'Нет активного сеанса ВК';
   $('safeLight').classList.toggle('active',info.connected);
   $('safeStorage').textContent=info.storageFailed?'Ошибка сохранения медиатеки':info.remember?'Вход сохранён. Локальная копия медиатеки зашифрована.':'Временный сеанс. Вход и статистика не сохранятся после закрытия приложения.';
-  const reasons={network:'Изменилась сеть', sleep:'Спящий режим',vk:'ВК отклонил запрос или запросил проверку',page:'Страница недоступна',monitor:'Сбой проверки сети'};
+  const reasons={warning:'Предупреждение ВК о возможном взломе',network:'Изменилась сеть', sleep:'Спящий режим',vk:'ВК отклонил запрос или запросил проверку',page:'Страница недоступна',monitor:'Сбой проверки сети'};
   const last=info.last;
   $('safeLast').textContent=last && reasons[last.reason]?'Последняя остановка · '+new Date(last.at).toLocaleString('ru-RU')+' · '+reasons[last.reason]:'Остановок пока не было';
   $('rememberOption').hidden=info.remember;

@@ -88,6 +88,16 @@ const { ipcRenderer } = require('electron');
     );
   }
 
+  // Only signal a warning. Never send page content to the player or logs.
+  let warned = false;
+  function accountWarning() {
+    if (warned) return true;
+    const message = (document.body?.innerText || '').slice(0, 4096).replace(/\s+/g,' ');
+    if (!/похоже,? ваша страница была взломана|ваш профиль можно разблокировать|мы подозреваем,? что на вашем компьютере может быть вирус/i.test(message)) return false;
+    warned = true;
+    ipcRenderer.send('vk-account-warning');
+    return true;
+  }
   let authSent, completeAt = 0;
   window.addEventListener('resize', () => { if (authSent === false) fitLoginPage(); });
 
@@ -167,6 +177,7 @@ const { ipcRenderer } = require('electron');
 
   setInterval(() => {
     if (location.protocol !== 'https:' || document.readyState === 'loading') return;
+    if (accountWarning()) return;
     if (document.readyState === 'complete' && !completeAt) completeAt = Date.now();
     const settled = completeAt && Date.now() - completeAt > 4000;
     let logged;

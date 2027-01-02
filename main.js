@@ -202,6 +202,7 @@ const guard = require('./session-stop').sessionStop(reason => {
     sleep: 'Компьютер выходил из активного режима. Проверьте подключение перед новым запуском.',
     network: 'Windows сообщила об изменении сети. Проверьте подключение и VPN.',
     monitor: 'Не удалось следить за состоянием сети.',
+    warning: 'ВК сообщил о возможном взломе или заморозке. Проверьте аккаунт в официальном приложении ВК. Пульс не будет повторять вход.',
     vk: 'ВК отклонил запрос или требует проверки. Проверьте безопасность аккаунта в официальном приложении ВК.',
 
   }[reason];
@@ -1080,6 +1081,9 @@ ipcMain.handle('update-install', async () => {
   return true;
 });
 
+rawIPC.on('vk-account-warning', e => {
+  if (guard.active && fromVkPage(e)) guard.stop('warning');
+});
 rawIPC.on('login-ready', (e) => {
   if (guard.active && fromVkPage(e) && loginPending) revealLogin();
 });
@@ -1355,14 +1359,26 @@ app.whenReady().then(async () => {
   const saved=readSettings().remember===true;
   limited=readSettings().limited!==false;
   const last = previousStop();
-  if (last?.reason === 'vk' && last.reviewed !== true) {
+  const warning=last?.reason==='warning';
+  if ((last?.reason === 'vk' || warning) && last.reviewed !== true) {
     const {response}=await dialog.showMessageBox({
-      type:'warning', title:'Пульс', message:'ВК отклонил запрос в прошлом сеансе',
-      detail:'Проверьте аккаунт в официальном приложении ВК перед повторным входом.',
+      type:'warning', title:'Пульс', message:warning?'ВК сообщил о проблеме с аккаунтом в прошлом сеансе':'ВК отклонил запрос в прошлом сеансе',
+      detail:warning?'Сначала восстановите доступ через официальный ВК. При продолжении Пульс удалит сохранённый вход ВК на этом устройстве. Статистика останется.':'Проверьте аккаунт в официальном приложении ВК перед повторным входом.',
       buttons:['Закрыть','Аккаунт проверен, продолжить'], defaultId:0, cancelId:0
     });
     if (response!==1) return app.quit();
-    try { fs.writeFileSync(stopFile,JSON.stringify({...last,reviewed:true})); } catch {}
+    try {
+      if (warning && saved) {
+        const previous=session.fromPartition('persist:vk');
+        await previous.clearStorageData();
+        await previous.clearCache();
+        await previous.clearAuthCache();
+      }
+      fs.writeFileSync(stopFile,JSON.stringify({...last,reviewed:true}));
+    } catch {
+      dialog.showErrorBox('Пульс','Не удалось завершить предыдущий сеанс. Подключение отменено.');
+      return app.quit();
+    }
   }
   remember=saved;
   if(remember && !safeStorage.isEncryptionAvailable()){

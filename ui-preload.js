@@ -78,6 +78,7 @@ contextBridge.exposeInMainWorld('player', {
   openSubs: () => ipcRenderer.send('open-subs'),
   openBoosty: () => ipcRenderer.send('open-boosty'),
   securityInfo: () => ipcRenderer.invoke('security-info'),
+  rememberNext: on => ipcRenderer.invoke('security-remember',on),
   setIdle: on => ipcRenderer.invoke('security-idle',on),
   logout: () => ipcRenderer.invoke('logout'),
   onMiniMode: (fn) => ipcRenderer.on('mini-mode', (_e, v) => fn(v)),

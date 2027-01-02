@@ -1204,9 +1204,22 @@ function renderSafety(info) {
   const reasons={network:'Изменилась сеть', sleep:'Спящий режим',vk:'ВК отклонил запрос или запросил проверку',page:'Страница недоступна',monitor:'Сбой проверки сети'};
   const last=info.last;
   $('safeLast').textContent=last && reasons[last.reason]?'Последняя остановка · '+new Date(last.at).toLocaleString('ru-RU')+' · '+reasons[last.reason]:'Остановок пока не было';
+  $('rememberOption').hidden=info.remember;
+  $('rememberNext').classList.toggle('on',info.rememberNext);
+  $('rememberNext').setAttribute('aria-checked',String(info.rememberNext));
+  $('rememberHelp').textContent=info.rememberNext?'Включено со следующего запуска. Потребуется войти заново.':'Со следующего запуска. Потребуется войти заново.';
   $('safeIdle').classList.toggle('on',info.limited);
   $('safeIdle').setAttribute('aria-checked',String(info.limited));
 }
+$('rememberNext').onclick=async()=>{
+  const btn=$('rememberNext');
+  btn.disabled=true;
+  try {
+    const info=await player.rememberNext(!btn.classList.contains('on'));
+    if(info) renderSafety(info);
+    else toast('Не удалось сохранить настройку');
+  } finally { btn.disabled=false; }
+};
 $('safeIdle').onclick=async()=>renderSafety(await player.setIdle(!$('safeIdle').classList.contains('on')));
 const _openSettings = openSettings;
 openSettings = async function () {

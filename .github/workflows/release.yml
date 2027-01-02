@@ -82,4 +82,4 @@ jobs:
         run: |
           $tag = "${{ steps.hash.outputs.tag }}"
           $file = "${{ steps.hash.outputs.file }}"
-          gh release create $tag "release/$file" "release/SHA256SUMS.txt" --draft --verify-tag --title "Пульс 1.3.2-beta" --notes "Сборка проходит проверку перед публикацией."
+          gh release create $tag "release/$file" "release/SHA256SUMS.txt" --draft --verify-tag --title "Пульс $($tag.TrimStart('v'))-beta" --notes "Сборка проходит проверку перед публикацией."

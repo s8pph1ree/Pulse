@@ -1360,3 +1360,7 @@ body.mini-mode { background: transparent; }
 .safe-status i.active {background:#30d158}
 .safe-option {border-top:1px solid #ffffff1a;justify-content:space-between;margin-top:12px;padding-top:12px}
 #safeLast:empty {display:none}
+
+#loginInfo {display:none}
+body.vk-shown #loginInfo {display:flex;position:fixed;top:44px;left:0;right:0;height:48px;align-items:center;padding:0 12px;color:#ddd;background:#19191a;font-size:12px;line-height:15px;z-index:10}
+#rememberOption[hidden]{display:none}

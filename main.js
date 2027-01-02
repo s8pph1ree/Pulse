@@ -61,9 +61,18 @@ function securityInfo(){
   let last=null;
   try { last=JSON.parse(fs.readFileSync(stopFile,'utf8')); } catch {}
   return {connected:guard.active && !!vkApiSession && vkSignedIn===true, limited,
-    remember, storageFailed, last, monitoring:guard.active};
+    remember, rememberNext:readSettings().remember===true, storageFailed, last, monitoring:guard.active};
 }
 ipcMain.handle('security-info',securityInfo);
+ipcMain.handle('security-remember',(_e,enabled)=>{
+  // A live partition cannot be switched safely. Never copy a signed-in session.
+  if (!remember && !wiping && guard.active && typeof enabled==='boolean') {
+    if(enabled && !safeStorage.isEncryptionAvailable()) return null;
+    patchSettings({remember:enabled});
+    if(readSettings().remember!==enabled) return null;
+  }
+  return securityInfo();
+});
 ipcMain.handle('security-idle',(_e,on)=>{
   limited=on===true;
   patchSettings({limited});
@@ -75,7 +84,7 @@ function recordStop(reason) {
   try { fs.writeFileSync(stopFile, JSON.stringify({at:Date.now(),reason})); } catch {}
 }
 function previousStop() {
-  try { return JSON.parse(fs.readFileSync(stopFile,'utf8')).reason; } catch { return ''; }
+  try { return JSON.parse(fs.readFileSync(stopFile,'utf8')); } catch { return null; }
 }
 require('./radio')(ipcMain, () => ui?.webContents);
 let miniPrev = null, wasMax = false;
@@ -99,8 +108,9 @@ function layout() {
   const shown = vkVisible || loginMode;
   const [w, h] = win.getContentSize();
   // Страница ВК используется только для входа и получения токена сессии, потом выгружается.
-  vk.setBounds({ x: 0, y: TITLE_H, width: Math.max(400, w), height: Math.max(100, h - TITLE_H) });
-  ui.setBounds({ x: 0, y: 0, width: w, height: shown ? TITLE_H : h });
+  const top = shown ? TITLE_H + 48 : TITLE_H;
+  vk.setBounds({ x: 0, y: top, width: Math.max(400, w), height: Math.max(100, h - top) });
+  ui.setBounds({ x: 0, y: 0, width: w, height: shown ? top : h });
   ui.webContents.send('vk-visible', { shown, loginMode });
   vk.webContents.send('vk-hidden', !shown);
 }
@@ -1302,19 +1312,21 @@ app.whenReady().then(async () => {
   }
   const saved=readSettings().remember===true;
   limited=readSettings().limited!==false;
-  const held = previousStop() === 'vk';
-  const {response,checkboxChecked} = await require('electron').dialog.showMessageBox({
-    type:'warning',title:'Пульс · 1.3.2-beta',...(!saved?{checkboxLabel:'Сохранить вход и медиатеку на этом компьютере',checkboxChecked:false}:{}),message: held ? 'Прошлый сеанс остановлен после отказа ВК' : 'Подключиться к ВК?',
-    detail:'Для поиска и VK Микса используется токен веб-сеанса ВК. Возможна заморозка аккаунта даже без VPN. Если ВК сообщил о взломе, закройте приложение и проверьте аккаунт в ВК.',
-    buttons:['Закрыть',held ? 'Проверил аккаунт в ВК, продолжить' : 'Продолжить'],defaultId:0,cancelId:0
-  });
-  if(response!==1) return app.quit();
-  remember=saved || !!checkboxChecked;
+  const last = previousStop();
+  if (last?.reason === 'vk' && last.reviewed !== true) {
+    const {response}=await dialog.showMessageBox({
+      type:'warning', title:'Пульс', message:'ВК отклонил запрос в прошлом сеансе',
+      detail:'Проверьте аккаунт в официальном приложении ВК перед повторным входом.',
+      buttons:['Закрыть','Аккаунт проверен, продолжить'], defaultId:0, cancelId:0
+    });
+    if (response!==1) return app.quit();
+    try { fs.writeFileSync(stopFile,JSON.stringify({...last,reviewed:true})); } catch {}
+  }
+  remember=saved;
   if(remember && !safeStorage.isEncryptionAvailable()){
     dialog.showErrorBox('Пульс','Защищённое хранилище недоступно. Подключение отменено.');
     return app.quit();
   }
-  if(remember) patchSettings({remember:true});
   guard.start(path.join(app.isPackaged ? process.resourcesPath : path.join(__dirname,'build'),'RouteWatch.exe'),()=>{
     createWindow();
     discord.enabled=discordEnabled(); if(DISCORD_ID && discord.enabled) discord.connect();

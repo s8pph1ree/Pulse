@@ -3,10 +3,14 @@ const fs=require('node:fs'),path=require('node:path');
 const dir=path.resolve('release/win-unpacked/resources'),base=path.join(dir,'app.asar'),file=path.join(base,'main.js');
 const tmp=fs.mkdtempSync(path.join(app.getPath('temp'),'pulse-dry-'));
 app.commandLine.appendSwitch('host-resolver-rules','MAP * ~NOTFOUND');
+if(process.argv.includes('--persist'))fs.writeFileSync(path.join(tmp,'settings.json'),JSON.stringify({remember:true}));
+const held=process.argv.includes('--held');
+if(held || process.argv.includes("--reviewed"))fs.writeFileSync(path.join(tmp,'last-stop.json'),JSON.stringify({reason:'vk',at:Date.now(),reviewed:!held}));
 let dialogs=0;
 dialog.showMessageBox=async opts=>{
-  if(++dialogs===1 && opts.defaultId===0) return {response:1,checkboxChecked:process.argv.includes('--persist')};
-  if(dialogs===2 && opts.detail.includes('отклонил')) console.log('Offline stop OK');
+  dialogs++;
+  if(held && dialogs===1 && opts.message.includes('прошлом сеансе') && opts.defaultId===0) return {response:1};
+  if(dialogs===(held?2:1) && opts.detail.includes('отклонил')) console.log('Offline stop OK');
   else app.exit(1);
   return {response:0};
 };
@@ -35,7 +39,9 @@ async function verify(){
   fs.writeFileSync(path.join(app.getPath('temp'),'pulse-b3.png'),(await ui.webContents.capturePage()).resize({width:400}).toPNG());
   if((await js('player.setIdle(false)')).limited) return app.exit(1);
   writeStore({probe:'temporary-private-record'});
+  if(process.argv.includes('--held') && previousStop()?.reviewed!==true) return app.exit(1);
   if(!remember) {
+    if(!(await js('player.rememberNext(true)'))?.rememberNext || (await js('player.rememberNext(false)'))?.rememberNext!==false) return app.exit(1);
     if(fs.existsSync(storeFile()))return app.exit(1);
     console.log('Temporary session OK');
     guard.inspect(401);

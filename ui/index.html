@@ -44,6 +44,7 @@
       <svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>
     </button>
   </header>
+  <div id="loginInfo">Для поиска и микса Пульс использует токен веб-сеанса ВК. Возможна временная заморозка аккаунта.</div>
 
   <main id="playerView">
     <div class="art-stage">
@@ -210,6 +211,10 @@
       <p id="safeStorage"></p>
       <p id="safeNetwork">При смене сети сеанс остановится.</p>
       <p id="safeLast"></p>
+      <div class="safe-option" id="rememberOption">
+        <div><strong>Сохранять вход и медиатеку</strong><p id="rememberHelp">Со следующего запуска. Потребуется войти заново.</p></div>
+        <button id="rememberNext" class="switch" aria-label="Сохранять вход и медиатеку со следующего запуска" role="switch" aria-checked="false"><i></i></button>
+      </div>
       <div class="safe-option">
         <div><strong>Ограничить фон</strong><p>Через минуту без музыки в свёрнутом окне отложим поиск жанров и проверку обновлений.</p></div>
         <button id="safeIdle" class="switch" aria-label="Ограничить фоновую активность" role="switch" aria-checked="true"><i></i></button>

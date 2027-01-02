@@ -429,6 +429,10 @@ player.onAdded(({ id, status }) => {
 });
 
 // Всплывающая подсказка в стиле iOS
+player.onVkDenied(code => {
+  clearInterval(window.__myRetry);
+  toast([6,9,29,429].includes(code) ? 'ВК ограничил запросы. Попробуйте позже.' : 'ВК отклонил запрос. Проверьте аккаунт в ВК.');
+});
 function toast(text) {
   let el = document.getElementById('toast');
   if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
@@ -1223,7 +1227,6 @@ function addToMyNow(t) {
   if (tab === 'my') showList(myPreloaded);
   if (tab === 'profile') renderProfileLib();
   NP.refreshOwned && NP.refreshOwned();
-  player.cmd('refreshMy');
 }
 player.onAdded(({ id, status }) => {
   if (status !== 'added') return;
@@ -1248,7 +1251,6 @@ player.onAdded(({ id, status }) => {
     if (tab === 'my') showList(myPreloaded);
   }
   NP.refreshOwned && NP.refreshOwned();
-  player.cmd('refreshMy');
 });
 
 // Размытая копия обложки в маленьком холсте: новый холст плавно проявляется поверх старого.
@@ -1497,7 +1499,7 @@ player.onUpdate((u) => {
 $('updX').onclick = () => { $('updBar').hidden = true; updDismissed = $('updVer').textContent; try { localStorage.setItem('updDismissed', updDismissed); } catch {} };
 $('updBtn').onclick = async () => {
   const b = $('updBtn'); b.disabled = true; b.textContent = 'Скачиваем…';
-  const ok = await player.installUpdate();
+  const ok = await player.installUpdate().catch(() => false);
   if (!ok) { b.disabled = false; b.textContent = 'Обновить'; toast('Не удалось скачать обновление'); }
 };
 

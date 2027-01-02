@@ -76,7 +76,7 @@ function layout() {
 const isVkSite = (u) => /^(m\.)?vk\.(com|ru)$/.test(u.hostname);
 const isVkMusic = (u) => isVkSite(u) && /^\/(?:audio|audios\d+|music|artist)(?:\/|$)/.test(u.pathname);
 const isVkLogin = (u) => !isVkSite(u) || /^\/(?:login|join|restore|authcheck|challenge)(?:[.\w/-]*$)/.test(u.pathname);
-const loadVk = (url) => vk.webContents.loadURL(url).catch(() => {});
+const loadVk = (url) => vkRequests.signal.aborted ? Promise.resolve() : vk.webContents.loadURL(url).catch(() => {});
 
 function checkUrl(url) {
   if (!url.startsWith('https://')) return;
@@ -92,15 +92,6 @@ const TRANSPORT = new Set(['toggle', 'next', 'prev', 'seek', 'volume', 'volDelta
 const UNLOAD_MS = +process.env.VKP_UNLOAD_MS || 5000;
 let vkUnloaded = false, vkUnloadTimer = null, initialLoaded = false;
 
-function vkReload(why) {
-  if (vkReload.busy || !vk) return;
-  vkReload.busy = true;
-  vkUnloaded = false;
-  clearTimeout(vkUnloadTimer);
-  vlog('vk session reload:', why);
-  loadVk(VK_HOME).finally(() => { vkReload.busy = false; });
-}
-
 function scheduleVkUnload() {
   clearTimeout(vkUnloadTimer);
   if (process.env.VKP_NOUNLOAD) return;
@@ -115,11 +106,10 @@ function scheduleVkUnload() {
 
 // Параметры запросов музыки берём пассивно из веб-сессии пользователя при загрузке vk.ru/audio.
 let vkApiSession = null;
-let rejectedVkToken = '';
-let vkAuthRefresh = null;
+let vkRequests = new AbortController();
 let vkSignedIn = null;
 function observeVkApi(details, url) {
-  if (details.webContentsId !== vk.webContents.id || url.protocol !== 'https:' ||
+  if (vkRequests.signal.aborted || details.webContentsId !== vk.webContents.id || url.protocol !== 'https:' ||
       !/^(?:web\.)?api\.vk\.(?:ru|com)$/.test(url.hostname) ||
       !/^\/method\/(?:audio\.|catalog\.|execute\.(?:getAudio|audio))\w*$/i.test(url.pathname)) return;
   const raw = Buffer.concat((details.uploadData || []).flatMap((part) => part.bytes ? [Buffer.from(part.bytes)] : [])).toString('utf8').trim();
@@ -127,7 +117,7 @@ function observeVkApi(details, url) {
   try { body = new URLSearchParams(raw.startsWith('{') ? JSON.parse(raw) : raw); } catch { return; }
   const param = (name) => body.get(name) || url.searchParams.get(name) || '';
   const token = param('access_token'), version = param('v'), client = param('client_id'), platform = param('vk_platform');
-  if (token.length <= 20 || token === rejectedVkToken || !/^\d+\.\d+$/.test(version) || (client && !/^\d+$/.test(client))) return;
+  if (token.length <= 20 || !/^\d+\.\d+$/.test(version) || (client && !/^\d+$/.test(client))) return;
   const page = new URL(details.frame?.url || vk.webContents.getURL() || VK_HOME);
   if (!isVkSite(page)) return;
   if (token === vkApiSession?.token && url.origin === vkApiSession.origin &&
@@ -144,6 +134,7 @@ async function onVkTokenCaptured() {
 }
 
 function onSessionReady() {
+  if (vkRequests.signal.aborted) return;
   vkSignedIn = true;
   scheduleVkUnload();
   flushCookies();
@@ -153,7 +144,7 @@ function onSessionReady() {
     loadMyAudio(true).finally(() => boot(100, 'Готово'));
     // Профиль и подборки дня/чарт прогреваем в фоне сразу после старта — вкладки откроются мгновенно
     setTimeout(() => {
-      if (vkSignedIn === true && !loginMode && !loginPending) {
+      if (!vkRequests.signal.aborted && vkSignedIn === true && !loginMode && !loginPending) {
         loadVkAccountData('profile');
         loadVkAccountData('discover');
       }
@@ -162,54 +153,44 @@ function onSessionReady() {
   }
 }
 
-const vkAuthorizationErrors = new Set([5, 1114, 1116]);
-function refreshVkAuthorization(session) {
-  if (vkApiSession && vkApiSession !== session) return Promise.resolve();
-  if (vkAuthRefresh) return vkAuthRefresh;
-  if (session) rejectedVkToken = session.token;
+// A refusal must never start another login, replay a write or close the player.
+function refuseVk(scope, code) {
+  if (scope !== vkRequests || scope.signal.aborted) return;
+  scope.abort();
+  clearTimeout(myRefreshTimer);
+  clearTimeout(vkUnloadTimer);
   vkApiSession = null;
-  vkAuthRefresh = (async () => {
-    if (loginMode || loginPending) return;
-    if (vkUnloaded || session) vkReload('need authorization');
-    for (let i = 0; i < 80 && !vkApiSession && !loginMode && !loginPending; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    if (!vkApiSession && session && !(await hasVkSession())) requestLogin();
-  })().finally(() => { vkAuthRefresh = null; });
-  return vkAuthRefresh;
+  vkSignedIn = false;
+  ui?.webContents.send('vk-denied', code);
+}
+async function vkApiMain(method, params = {}) {
+  const scope = vkRequests;
+  const current = vkApiSession;
+  scope.signal.throwIfAborted();
+  if (!current) throw new Error('Нет действующей авторизации ВК');
+  const pageOrigin = current.pageOrigin;
+  const url = new URL('/method/' + method, current.origin);
+  url.searchParams.set('v', current.version);
+  if (current.client) url.searchParams.set('client_id', current.client);
+  if (current.platform) url.searchParams.set('vk_platform', current.platform);
+  const body = new URLSearchParams({ ...params, access_token: current.token });
+  const r = await vk.webContents.session.fetch(url.href, {
+    method: 'POST', body: body.toString(), credentials: 'include', signal: AbortSignal.any([scope.signal, AbortSignal.timeout(10000)]),
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: pageOrigin, Referer: pageOrigin + '/' },
+    redirect: 'error',
+  });
+  if ([401,403,429].includes(r.status)) refuseVk(scope, r.status);
+  if (!r.ok) throw new Error('VK HTTP ' + r.status);
+  const j = await r.json();
+  scope.signal.throwIfAborted();
+  if (!j.error && Object.hasOwn(j, 'response')) return j.response;
+  if (!j.error) throw new Error('Неожиданный ответ API ВК');
+  const code = Number(j.error.error_code);
+  if ([5,6,9,14,17,29,1114,1116].includes(code)) refuseVk(scope, code);
+  throw new Error(code + ': отказ ВК');
 }
 
-async function vkApiMain(method, params = {}, canReload = true) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (!vkApiSession) await refreshVkAuthorization(null);
-    const current = vkApiSession;
-    if (!current) throw new Error('Нет действующей авторизации ВК');
-    const pageOrigin = current.pageOrigin;
-    const url = new URL('/method/' + method, current.origin);
-    url.searchParams.set('v', current.version);
-    if (current.client) url.searchParams.set('client_id', current.client);
-    if (current.platform) url.searchParams.set('vk_platform', current.platform);
-    const body = new URLSearchParams({ ...params, access_token: current.token });
-    const r = await vk.webContents.session.fetch(url.href, {
-      method: 'POST', body: body.toString(), credentials: 'include', signal: AbortSignal.timeout(10000),
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: pageOrigin, Referer: pageOrigin + '/' },
-      redirect: 'error',
-    });
-    if (!r.ok) throw new Error('VK HTTP ' + r.status);
-    const j = await r.json();
-    if (!j.error && Object.hasOwn(j, 'response')) return j.response;
-    if (!j.error) throw new Error('Неожиданный ответ API ВК');
-    if (attempt === 0 && vkAuthorizationErrors.has(Number(j.error.error_code))) {
-      if (canReload) {
-        await refreshVkAuthorization(current);
-        if (vkApiSession) continue;
-      } else setTimeout(() => refreshVkAuthorization(current), 300);
-    }
-    throw new Error(j.error.error_code + ': ' + j.error.error_msg);
-  }
-}
-
-const vkApi = new VkApi({ callApi: (method, params) => vkApiMain(method, params, true), log: vlog });
+const vkApi = new VkApi({ callApi: vkApiMain, log: vlog });
 const vkAccountLoads = new Map();
 const vkDataLoaders = new Map([
   ['profile', () => vkApi.getProfile()],
@@ -238,13 +219,15 @@ async function loadVkAccountData(type) {
 
 let myLastAt = 0;
 async function loadMyAudio(force = false) {
-  if (loginMode || loginPending) return;
+  if (vkRequests.signal.aborted || loginMode || loginPending) return;
   if (!force && vkApi.myTracks.length && Date.now() - myLastAt < 30000) {
     ui?.webContents.send('list', { view: 'my', tracks: vkApi.myTracks, api: true });
     return;
   }
   try {
+    const scope = vkRequests;
     const res = await vkApi.getMyAudio();
+    if (scope.signal.aborted) return;
     myLastAt = Date.now();
     if (res.tracks.length) boot(100, 'Готово');
     ui?.webContents.send('list', { view: 'my', tracks: res.tracks, api: true });
@@ -331,11 +314,15 @@ async function addRemoveMain(info, remove) {
     return;
   }
   try {
+    const scope = vkRequests;
     const status = await vkApi.addOrRemove(obj, remove);
+    if (scope.signal.aborted) return;
     vlog('added-result', { id, status });
     ui?.webContents.send('added', { id, status });
-    clearTimeout(myRefreshTimer);
-    myRefreshTimer = setTimeout(() => loadMyAudio(true), 1500);
+    if (status === 'added' || status === 'removed') {
+      clearTimeout(myRefreshTimer);
+      myRefreshTimer = setTimeout(() => loadMyAudio(true), 1500);
+    }
   } catch (e) {
     vlog('add/remove error', e.message);
     const isAuth = /действующей авторизации|(?:^|:\s*)(?:5|1114|1116):/.test(e.message);
@@ -531,13 +518,20 @@ function createWindow() {
   });
   vk.webContents.on('did-navigate', (_e, url) => checkUrl(url));
   vk.webContents.on('did-navigate-in-page', (_e, url, isMainFrame) => { if (isMainFrame) checkUrl(url); });
-  // Сеть моргнула — пробуем снова через 3 секунды
+  // Не повторять переходы страниц входа. Для стартовой страницы допускаем один повтор при сбое сети.
+  let retriedHome = false;
   vk.webContents.on('did-fail-load', (_e, code, desc, url, isMain) => {
-    if (!isMain || code === -3) return; // -3 = загрузка отменена, это нормально
-    console.log('VK load failed:', desc, '- retry');
-    boot(15, 'Нет связи с ВК, пробуем ещё раз…');
-    const target = loginMode || loginPending ? url : VK_HOME;
-    setTimeout(() => { if (vk.webContents.getURL() === url || !vk.webContents.getURL()) loadVk(target); }, 3000);
+    if (vkRequests.signal.aborted || !isMain || code === -3) return; // -3 = загрузка отменена, это нормально
+    if (url !== VK_HOME || loginMode || loginPending || retriedHome || ![-105,-106,-118,-21].includes(code)) {
+      boot(100, 'Нет связи с ВК');
+      return;
+    }
+    retriedHome = true;
+    const scope = vkRequests;
+    setTimeout(() => {
+      if (!scope.signal.aborted && !vkApiSession && !loginMode && !loginPending && !quitting &&
+          (vk.webContents.getURL() === url || !vk.webContents.getURL())) loadVk(VK_HOME);
+    }, 3000);
   });
   for (const u of ['https://vk.ru', 'https://id.vk.ru', 'https://api.vk.ru']) {
     try { vk.webContents.session.preconnect({ url: u, numSockets: 3 }); } catch {}
@@ -931,6 +925,9 @@ ipcMain.on('store-save-sync', (e, o) => { writeStore(o); e.returnValue = true; }
 
 // Выход из аккаунта ВК: стираем вход (cookies, хранилище страницы), останавливаем звук и открываем экран входа
 ipcMain.handle('logout', async () => {
+  vkRequests.abort();
+  clearTimeout(myRefreshTimer);
+  vkApiSession = null;
   ui?.webContents.send('native-cmd', { type: 'stop' });
   const ses = vk.webContents.session;
   try { await ses.clearStorageData(); await ses.clearCache(); } catch (e) { console.log('logout', e.message); }
@@ -939,7 +936,8 @@ ipcMain.handle('logout', async () => {
     delete st.myUrl;
     fs.writeFileSync(settingsFile(), JSON.stringify(st, null, 2));
   } catch {}
-  vkApiSession = null; rejectedVkToken = ''; vkSignedIn = false; initialLoaded = false;
+  vkRequests = new AbortController();
+  vkApiSession = null; vkSignedIn = false; initialLoaded = false;
   vkApi.reset();
   vkAccountLoads.clear();
   vkUnloaded = false; clearTimeout(vkUnloadTimer);
@@ -996,10 +994,11 @@ async function checkUpdate() {
     const r = await updateFetch('https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest');
     if (r.ok) {
       const j = await r.json();
-      if (!newer(j.tag_name, app.getVersion())) return null;
-      const asset = (j.assets || []).find((a) => /\.exe$/i.test(a.name));
+      if (j.draft || j.prerelease || !/^v\d+\.\d+\.\d+$/.test(j.tag_name) || !newer(j.tag_name, app.getVersion())) return null;
+      const name = 'Pulse-Setup-' + j.tag_name.slice(1) + '.exe';
+      const asset = (j.assets || []).find((a) => a.name === name);
       const sha256 = /^sha256:([a-f0-9]{64})$/i.exec(asset?.digest)?.[1].toLowerCase();
-      if (sha256 && asset.browser_download_url?.startsWith(base.href + 'download/')) {
+      if (sha256 && asset.browser_download_url === base.href + 'download/' + j.tag_name + '/' + name) {
         info = { version: j.tag_name.replace(/^v/, ''), url: asset.browser_download_url,
           sha256, size: asset.size, notes: (j.body || '').slice(0, 400) };
       }
@@ -1017,16 +1016,23 @@ async function checkUpdate() {
 ipcMain.handle('update-install', async () => {
   const info = updateInfo;
   if (!info) return false;
-  const file = path.join(app.getPath('temp'), 'Volna-Setup-' + info.version + '.exe');
-  const r = await updateFetch(info.url, { signal: AbortSignal.timeout(120000) });
-  if (!r.ok) return false;
-  const buf = Buffer.from(await r.arrayBuffer());
-  const sha = require('crypto').createHash('sha256').update(buf).digest('hex');
-  if (sha !== info.sha256 || (info.size && buf.length !== info.size)) { vlog('update rejected: checksum mismatch'); return false; }
-  fs.writeFileSync(file, buf);
-  require('child_process').spawn(file, [], { detached: true, stdio: 'ignore' }).unref();
-  quitting = true; setTimeout(() => app.quit(), 500);
-  return true;
+  try {
+    const r = await updateFetch(info.url, { signal: AbortSignal.timeout(120000) });
+    if (!r.ok) return false;
+    const buf = Buffer.from(await r.arrayBuffer());
+    const sha = require('crypto').createHash('sha256').update(buf).digest('hex');
+    if (sha !== info.sha256 || (info.size && buf.length !== info.size)) { vlog('update rejected: checksum mismatch'); return false; }
+    const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'Pulse-update-'));
+    const file = path.join(dir,'Pulse-Setup-' + info.version + '.exe');
+    fs.writeFileSync(file, buf, {flag:'wx'});
+    await new Promise((resolve, reject) => {
+      const installer = require('child_process').spawn(file, [], { detached: true, stdio: 'ignore' });
+      installer.once('error', reject);
+      installer.once('spawn', () => { installer.unref(); resolve(); });
+    });
+    quitting = true; setTimeout(() => app.quit(), 500);
+    return true;
+  } catch { return false; }
 });
 // Обновления: проверяем сразу, как интерфейс открылся, и дальше каждые 10 минут — плашка появится без перезапуска
 app.whenReady().then(() => {
@@ -1066,7 +1072,7 @@ function goMusic(why) {
   layout();
 }
 ipcMain.on('vk-auth', async (e, logged) => {
-  if (!fromVkPage(e)) return;
+  if (!fromVkPage(e) || vkRequests.signal.aborted) return;
   const url = vk.webContents.getURL();
   let u; try { u = new URL(url); } catch { return; }
   if (u.protocol !== 'https:') return;
@@ -1103,7 +1109,7 @@ ipcMain.on('vk-auth', async (e, logged) => {
 });
 
 function requestLogin(openHome = true) {
-  if (loginMode || loginPending) return;
+  if (vkRequests.signal.aborted || loginMode || loginPending) return;
   if (Date.now() < backToAppUntil) { boot(100, 'Готово'); return; }
   vkUnloaded = false;
   clearTimeout(vkUnloadTimer);
@@ -1139,7 +1145,7 @@ function parseSubscription(text) {
   if (/Отключен|Закончил|Истек/i.test(block)) return { status: 'ended', via, date };
   return { status: 'unknown', via, date };
 }
-ipcMain.handle('subscription', async () => parseSubscription(await readSubscriptionPage()));
+ipcMain.handle('subscription', async () => vkRequests.signal.aborted ? null : parseSubscription(await readSubscriptionPage()));
 ipcMain.on('open-subs', () => require('electron').shell.openExternal('https://id.vk.ru/account/#/subs'));
 ipcMain.on('open-boosty', () => require('electron').shell.openExternal('https://boosty.to/s8pph1re'));
 

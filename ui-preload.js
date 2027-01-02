@@ -51,6 +51,7 @@ contextBridge.exposeInMainWorld('player', {
   volumeSave: (v) => ipcRenderer.send('volume-save', v),
   getVersion: () => ipcRenderer.invoke('get-version'),
   onBoot: (fn) => ipcRenderer.on('boot', (_e, b) => fn(b)),
+  onVkDenied: fn => ipcRenderer.on('vk-denied', (_e, code) => fn(code)),
   onAdded: (fn) => ipcRenderer.on('added', (_e, r) => fn(r)),
   onOptimistic: (fn) => ipcRenderer.on('optimistic', (_e, t) => fn(t)),
   onDiscover: (fn) => ipcRenderer.on('discover', (_e, d) => fn(d)),

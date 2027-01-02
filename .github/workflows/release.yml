@@ -21,7 +21,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -45,6 +45,9 @@ jobs:
             node --check $f
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+
+      - name: Unit tests
+        run: node --test tests/*.test.js
 
       - name: Build Windows installer (NSIS + Electron Fuses)
         run: npx electron-builder --win nsis --publish never
@@ -81,6 +84,10 @@ jobs:
           $ver = "${{ steps.hash.outputs.ver }}"
           $file = "${{ steps.hash.outputs.file }}"
           $sha = "${{ steps.hash.outputs.sha256 }}"
+          if ($tag -eq 'v1.3.5') {
+            gh release create $tag "release/$file" "release/SHA256SUMS.txt" --draft --verify-tag --title "Пульс $ver" --notes "Проверка установщика перед публикацией."
+            exit $LASTEXITCODE
+          }
           $notes = @"
           ### Пульс $ver
 

@@ -4,7 +4,9 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const path=require('node:path'),asar=require('@electron/asar'),crypto=require('node:crypto');
 const {EventEmitter}=require('node:events');
 const latest=JSON.parse(fs.readFileSync('release/check/latest.json','utf8').replace(/^\uFEFF/,''));
-const file=fs.readFileSync('release/check/Pulse-Setup-1.3.1.exe');
+const target=latest.tag_name.slice(1);
+assert.match(target,/^\d+\.\d+\.\d+$/);
+const file=fs.readFileSync('release/check/Pulse-Setup-'+target+'.exe');
 const digest=crypto.createHash('sha256').update(file).digest('hex');
 async function run(folder,version,mode){
   const read=f=>asar.extractFile('release/'+folder+'/resources/app.asar',f).toString();
@@ -35,10 +37,10 @@ async function run(folder,version,mode){
     return fetch(u,opts);
   }};
   const info=await vm.runInNewContext(display+'\n'+checker+'\ncheckUpdate()',env);
-  if(version==='1.3.0'){
-    assert.equal(info?.version,'1.3.1');assert.equal(info.sha256,digest);
-    assert.equal(info.url,'https://github.com/s8pph1ree/Pulse/releases/download/v1.3.1/Pulse-Setup-1.3.1.exe');
-    assert.equal(nodes.updBar.hidden,false);assert.equal(nodes.updVer.textContent,'1.3.1');
+  if(version!==target){
+    assert.equal(info?.version,target);assert.equal(info.sha256,digest);
+    assert.equal(info.url,'https://github.com/s8pph1ree/Pulse/releases/download/v'+target+'/Pulse-Setup-'+target+'.exe');
+    assert.equal(nodes.updBar.hidden,false);assert.equal(nodes.updVer.textContent,target);
     if(mode==='api'){
       send='corrupt';assert.equal(await install(),false);assert.equal(writes,0);assert.equal(launch,0);
       if(folder==='win-unpacked'){send='offline';assert.equal(await install(),false);assert.equal(launch,0);}
@@ -49,7 +51,7 @@ async function run(folder,version,mode){
 }
 (async()=>{
   for(const folder of ['check/original','win-unpacked']){
-    for(const v of ['1.3.0','1.3.1','1.3.4'])await run(folder,v,'api');
+    for(const v of ['1.3.0',target])await run(folder,v,'api');
     await run(folder,'1.3.0','fallback');
   }
 })().catch(e=>{console.error(e);process.exitCode=1;});

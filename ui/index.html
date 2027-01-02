@@ -202,9 +202,20 @@
     <h3 class="sec-title">Аккаунт ВК</h3>
     <div class="group acc">
       <div class="acc-ava" id="accAva"></div>
-      <div class="acc-text"><div class="acc-name" id="accName">ВКонтакте</div><div class="acc-sub">Вход выполнен</div></div>
+      <div class="acc-text"><div class="acc-name" id="accName">ВКонтакте</div><div class="acc-sub">Состояние входа</div></div>
     </div>
-    <button class="group reset danger" id="logoutBtn">Выйти из аккаунта ВК</button>
+    <h3 class="sec-title">Безопасность</h3>
+    <div class="group secure-panel">
+      <div class="safe-status"><i id="safeLight"></i><strong id="safeStatus">Проверяем сеанс…</strong></div>
+      <p id="safeStorage"></p>
+      <p id="safeNetwork">При смене сети сеанс остановится.</p>
+      <p id="safeLast"></p>
+      <div class="safe-option">
+        <div><strong>Ограничить фон</strong><p>Через минуту без музыки в свёрнутом окне отложим поиск жанров и проверку обновлений.</p></div>
+        <button id="safeIdle" class="switch" aria-label="Ограничить фоновую активность" role="switch" aria-checked="true"><i></i></button>
+      </div>
+    </div>
+    <button class="group reset danger" id="logoutBtn">Выйти и очистить данные</button>
     <h3 class="sec-title">Поддержка проекта</h3>
     <button class="boosty-card" id="boostyBtn" title="Открыть Boosty автора">
       <span class="boosty-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7.2-4.6-9.3-8.6C1 9.1 2.7 5.2 6.4 4.6c2.1-.3 4.1.7 5.6 2.4 1.5-1.7 3.5-2.7 5.6-2.4 3.7.6 5.4 4.5 3.7 7.8C19.2 16.4 12 21 12 21z"/></svg></span>
@@ -225,9 +236,10 @@
     </div>
     <div class="sub-card" id="subCard" role="button" tabindex="0" title="Управление подпиской VK">
       <div class="sub-ic"><svg viewBox="8 6 50 50"><path d="M25 46.5V17.4c0-1.6 1.1-3 2.7-3.3l20-4.1c2-.4 3.8 1.1 3.8 3.1V41a7.5 6.5 0 1 1-4-5.7V22.6l-18.5 3.8v20.1a7.5 6.5 0 1 1-4-5.7"/></svg></div>
-      <div class="sub-text"><div class="sub-title" id="subTitle">VK Музыка</div><div class="sub-sub" id="subSub">Проверяем подписку…</div></div>
+      <div class="sub-text"><div class="sub-title" id="subTitle">VK Музыка</div><div class="sub-sub" id="subSub">Статус по запросу</div></div>
       <span class="sub-go">Управлять<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </div>
+    <button id="checkSubscription" type="button">Проверить подписку</button>
     <div class="pf-grid">
       <div class="pf-stat"><b id="stTracks">—</b><span>треков в «Моей музыке»</span></div>
       <div class="pf-stat"><b id="stLib">—</b><span>общая длительность</span></div>
@@ -292,8 +304,8 @@
   <div class="confirm" id="confirm" hidden>
     <div class="confirm-box">
       <div class="confirm-title">Выйти из аккаунта ВК?</div>
-      <div class="confirm-text">Программа забудет вход и данные аккаунта. Войти снова можно по QR-коду.</div>
-      <div class="confirm-btns"><button id="confirmNo">Отмена</button><button class="danger" id="confirmYes">Выйти</button></div>
+      <div class="confirm-text">Пульс закроется и удалит вход, кэш, статистику и привязку пульта в этой бете. Музыка в ВК и данные версии 1.3.1 сохранятся.</div>
+      <div class="confirm-btns"><button id="confirmNo">Отмена</button><button class="danger" id="confirmYes">Очистить</button></div>
     </div>
   </div>
 

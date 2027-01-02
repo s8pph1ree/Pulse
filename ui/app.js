@@ -256,7 +256,7 @@ function setTab(name) {
   lib.view.hidden = name === 'player' || name === 'profile';
   $('profileView').hidden = name !== 'profile';
   animateIn(name === 'player' ? $('playerView') : name === 'profile' ? $('profileView') : lib.view);
-  if (name === 'profile') { renderProfile(); renderSub(); checkSub(); player.cmd('profile'); loadFullMyInBackground(); refreshFriends(); }
+  if (name === 'profile') { renderProfile(); renderSub(); player.cmd('profile'); loadFullMyInBackground(); refreshFriends(); }
   if (name !== 'player' && name !== 'profile') { lib.title.classList.remove('swap'); void lib.title.offsetWidth; lib.title.classList.add('swap'); }
   staggerNext = true;
   updateMini();
@@ -1158,7 +1158,7 @@ let subChecking = false;
 function renderSub() {
   const card = $('subCard'), title = $('subTitle'), txt = $('subSub');
   card.className = 'sub-card' + (sub ? ' ' + sub.status : '');
-  if (!sub) { title.textContent = 'VK Музыка'; txt.textContent = 'Проверяем подписку…'; return; }
+  if (!sub) { title.textContent = 'VK Музыка'; txt.textContent = 'Статус по запросу'; return; }
   const via = sub.via === 'VK Combo' ? 'VK Combo' : 'VK Музыка';
   if (sub.status === 'active') {
     title.textContent = via + ' · Подписка активна';
@@ -1176,11 +1176,18 @@ function renderSub() {
 async function checkSub(force) {
   if (subChecking || (!force && sub && Date.now() - sub.at < 6 * 3600000)) return;
   subChecking = true;
+  $('checkSubscription').disabled = true;
+  $('checkSubscription').textContent = 'Проверяем…';
   try {
     const r = await player.subscription();
     if (r && r.status !== 'unknown') { sub = { ...r, at: Date.now() }; try { localStorage.setItem('sub', JSON.stringify(sub)); } catch {} }
     else if (!sub) sub = { status: 'unknown', at: 0 };
-  } finally { subChecking = false; renderSub(); }
+  } finally {
+    subChecking = false;
+    $('checkSubscription').disabled = false;
+    $('checkSubscription').textContent = 'Проверить подписку';
+    renderSub();
+  }
 }
 
 // ---------- Аккаунт ВК: выход ----------
@@ -1188,22 +1195,33 @@ function renderAccount() {
   $('accName').textContent = profile.name || 'ВКонтакте';
   $('accAva').style.backgroundImage = profile.avatar ? `url("${profile.avatar.replace(/"/g, '%22')}")` : '';
 }
+function renderSafety(info) {
+  const account=info.connected?'Вход выполнен':'Вход не подтверждён';
+  document.querySelector('.acc-sub').textContent=account;
+  $('safeStatus').textContent=info.connected?'Сеанс ВК активен':'Нет активного сеанса ВК';
+  $('safeLight').classList.toggle('active',info.connected);
+  $('safeStorage').textContent=info.storageFailed?'Ошибка сохранения медиатеки':info.remember?'Вход сохранён. Локальная копия медиатеки зашифрована.':'Временный сеанс. Вход и статистика не сохранятся после закрытия приложения.';
+  const reasons={network:'Изменилась сеть', sleep:'Спящий режим',vk:'ВК отклонил запрос или запросил проверку',page:'Страница недоступна',monitor:'Сбой проверки сети'};
+  const last=info.last;
+  $('safeLast').textContent=last && reasons[last.reason]?'Последняя остановка · '+new Date(last.at).toLocaleString('ru-RU')+' · '+reasons[last.reason]:'Остановок пока не было';
+  $('safeIdle').classList.toggle('on',info.limited);
+  $('safeIdle').setAttribute('aria-checked',String(info.limited));
+}
+$('safeIdle').onclick=async()=>renderSafety(await player.setIdle(!$('safeIdle').classList.contains('on')));
 const _openSettings = openSettings;
-openSettings = async function () { renderAccount(); player.cmd('profile'); return _openSettings(); };
+openSettings = async function () {
+  renderAccount();
+  const info=await player.securityInfo();
+  renderSafety(info);
+  if(info.connected) player.cmd('profile');
+  return _openSettings();
+};
 $('logoutBtn').onclick = () => { $('confirm').hidden = false; };
 $('confirmNo').onclick = () => { $('confirm').hidden = true; };
 $('confirmYes').onclick = async () => {
   $('confirm').hidden = true;
-  // данные аккаунта забываем, личную статистику прослушивания — оставляем
+  $('logoutBtn').disabled=true;
   NP.stop();
-  ['myCache', 'myCount', 'friends', 'profile', 'discover', 'sub', 'lastTrack'].forEach((k) => { try { localStorage.removeItem(k); } catch {} });
-  myPreloaded = []; friends = []; friendsAt = 0; friendsLoading = friendsFailed = false; profile = { name: '', avatar: '' }; sub = null;
-  myCount = { count: 0, seconds: 0 }; discoverData = { chart: [], daily: [], at: 0 };
-  discoverAsked = 0; discoverLoading = false; discoverFailed = { chart: false, daily: false };
-  closeSettings();
-  setTab('player');
-  render({ title: '', artist: '', artwork: '', position: 0, duration: 0, paused: true, volume: savedVolume });
-  toast('Вы вышли из аккаунта ВК');
   await player.logout();
 };
 
@@ -1223,7 +1241,6 @@ function addToMyNow(t) {
   if (tab === 'my') showList(myPreloaded);
   if (tab === 'profile') renderProfileLib();
   NP.refreshOwned && NP.refreshOwned();
-  player.cmd('refreshMy');
 }
 player.onAdded(({ id, status }) => {
   if (status !== 'added') return;
@@ -1248,7 +1265,6 @@ player.onAdded(({ id, status }) => {
     if (tab === 'my') showList(myPreloaded);
   }
   NP.refreshOwned && NP.refreshOwned();
-  player.cmd('refreshMy');
 });
 
 // Размытая копия обложки в маленьком холсте: новый холст плавно проявляется поверх старого.
@@ -1858,6 +1874,7 @@ player.onSkip((a) => toast(`«${a.title}» не загрузился у ВК —
 })();
 
 // Плашка подписки — кнопка: открывает управление подпиской VK в браузере
+$('checkSubscription').onclick = () => checkSub(true);
 $('subCard').addEventListener('click', () => player.openSubs());
 $('boostyBtn')?.addEventListener('click', () => player.openBoosty());
 

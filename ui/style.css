@@ -1349,3 +1349,14 @@ body.mini-mode { background: transparent; }
 .rc b, .rc small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rc b { font-size: 13px; margin-top: 7px; font-weight: 600; }
 .rc small { font-size: 12px; color: var(--text-2); }
+
+#checkSubscription {color:#ff627a;font-weight:600;font-size:13px;padding:8px 0 14px;background:none}
+#checkSubscription:disabled {opacity:.55}
+
+#settings .secure-panel {display:block;padding:15px 16px;font-size:14px;line-height:1.35;height:auto;text-align:left}
+.secure-panel p {font-size:12px;color:var(--text-2,#bbb);margin:5px 0 0;line-height:1.4}
+.safe-status,.safe-option {display:flex;align-items:center;gap:10px}
+.safe-status i {flex:none;width:8px;height:8px;border-radius:50%;background:#ffa956}
+.safe-status i.active {background:#30d158}
+.safe-option {border-top:1px solid #ffffff1a;justify-content:space-between;margin-top:12px;padding-top:12px}
+#safeLast:empty {display:none}

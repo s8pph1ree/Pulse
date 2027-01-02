@@ -5,16 +5,9 @@ const tmp=fs.mkdtempSync(path.join(app.getPath('temp'),'pulse-dry-'));
 app.commandLine.appendSwitch('host-resolver-rules','MAP * ~NOTFOUND');
 if(process.argv.includes('--persist'))fs.writeFileSync(path.join(tmp,'settings.json'),JSON.stringify({remember:true}));
 const held=process.argv.includes('--held');
-if(held || process.argv.includes("--reviewed"))fs.writeFileSync(path.join(tmp,'last-stop.json'),JSON.stringify({reason:'vk',at:Date.now(),reviewed:!held}));
-let dialogs=0;
-dialog.showMessageBox=async opts=>{
-  dialogs++;
-  if(held && dialogs===1 && opts.message.includes('прошлом сеансе') && opts.defaultId===0) return {response:1};
-  if(dialogs===(held?2:1) && opts.detail.includes('отклонил')) console.log('Offline stop OK');
-  else app.exit(1);
-  return {response:0};
-};
-setTimeout(()=>app.exit(1),12000);
+if(held || process.argv.includes("--reviewed"))fs.writeFileSync(path.join(tmp,'last-stop.json'),JSON.stringify({reason:'warning',at:Date.now(),reviewed:!held}));
+dialog.showMessageBox=async()=>{ console.error('Unexpected modal'); app.exit(1); };
+setTimeout(()=>app.exit(1),16000);
 async function verify(){
   if(!guard.active || vk.webContents.getURL()) return app.exit(1);
   const ok=await ui.webContents.executeJavaScript(`
@@ -39,6 +32,18 @@ async function verify(){
     assert.equal(ui.getBounds().height,win.getContentSize()[1]);
     assert.equal(await js("document.body.classList.contains('vk-shown')"),false);
   };
+  require('electron').powerMonitor.emit('suspend');
+  require('electron').powerMonitor.emit('resume');
+  assert.ok(guard.active);
+  if(process.argv.includes('--held')){
+    assert.equal(offlineLoads,0);
+    assert.ok(reviewPending);
+    assert.equal(await js("document.getElementById('pageIssue').hidden"),false);
+    await js("document.getElementById('retryPage').click()");
+    await wait();
+    assert.equal(offlineLoads,1);
+    assert.equal(reviewPending,false);
+  }
   requestLogin(false);revealLogin();
   await handleLoginPage(VK_HOME,true);
   await assertPlayer();
@@ -82,8 +87,19 @@ async function verify(){
     if(!(await js('player.rememberNext(true)'))?.rememberNext || (await js('player.rememberNext(false)'))?.rememberNext!==false) return app.exit(1);
     if(fs.existsSync(storeFile()))return app.exit(1);
     console.log('Temporary session OK');
+    const requests=offlineLoads;
+    const wasMuted=ui.webContents.isAudioMuted();
     guard.inspect(401);
-    return;
+    await wait();
+    assert.ok(!win.isDestroyed() && !quitting && !guard.active);
+    assert.equal(offlineLoads,requests);
+    assert.equal(ui.webContents.isAudioMuted(),wasMuted);
+    assert.equal(await js("document.getElementById('pageIssue').hidden"),false);
+    assert.equal(await js("document.getElementById('retryPage').hidden"),true);
+    await js("document.getElementById('dismissPageIssue').click()");
+    assert.equal(await js("document.getElementById('pageIssue').hidden"),true);
+    console.log('Player stays open without mute, reconnect or forced modal');
+    return app.exit(0);
   }
   if(!fs.existsSync(storeFile()) || fs.readFileSync(storeFile(),'utf8').includes('temporary-private-record') || (await js('player.storeBackup()')).probe!=='temporary-private-record') return app.exit(1);
   console.log('Protected backup OK');
@@ -100,6 +116,6 @@ const source=fs.readFileSync(file,'utf8')
   .replace('const hasSession = await hasVkSession();','const hasSession = true;')
   .replace('vk.webContents.getURL() !== url || vkUnloaded','vkUnloaded')
   .replace('cancel:!guard.active','cancel:true')
-  .replace('    registerHotkeys();','setTimeout(()=>('+verify.toString()+')().catch(e=>{console.error(e);app.exit(1)}),1500);');
-if(!source.includes(JSON.stringify(tmp)) || source.includes('vk.webContents.loadURL(url)') || !source.includes('const loadVk = () => {offlineLoads++};')) throw Error('Offline stub missing');
+  .replace(/  registerHotkeys\(\);(?=\s*\}\);\s*app.on\('will-quit')/,'setTimeout(()=>('+verify.toString()+')().catch(e=>{console.error(e);app.exit(1)}),1500);');
+if(!source.includes('async function verify()') || !source.includes(JSON.stringify(tmp)) || source.includes('vk.webContents.loadURL(url)') || !source.includes('const loadVk = () => {offlineLoads++};')) throw Error('Offline stub missing');
 require('node:vm').compileFunction(source,['require','__dirname','process'],{filename:file})(require('node:module').createRequire(file),base,process);

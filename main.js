@@ -61,12 +61,12 @@ function securityInfo(){
   let last=null;
   try { last=JSON.parse(fs.readFileSync(stopFile,'utf8')); } catch {}
   return {connected:guard.active && !!vkApiSession && vkSignedIn===true, limited,
-    remember, rememberNext:readSettings().remember===true, storageFailed, last, monitoring:guard.active};
+    remember, rememberNext:readSettings().remember===true, storageFailed, last};
 }
 ipcMain.handle('security-info',securityInfo);
 ipcMain.handle('security-remember',(_e,enabled)=>{
   // A live partition cannot be switched safely. Never copy a signed-in session.
-  if (!remember && !wiping && guard.active && typeof enabled==='boolean') {
+  if (!remember && !wiping && typeof enabled==='boolean') {
     if(enabled && !safeStorage.isEncryptionAvailable()) return null;
     patchSettings({remember:enabled});
     if(readSettings().remember!==enabled) return null;
@@ -198,27 +198,17 @@ const guard = require('./session-stop').sessionStop(reason => {
   vkApiSession = null;
   vkSignedIn = false;
   clearTimeout(vkUnloadTimer);
-  const detail = {
-    sleep: 'Компьютер выходил из активного режима. Проверьте подключение перед новым запуском.',
-    network: 'Windows сообщила об изменении сети. Проверьте подключение и VPN.',
-    monitor: 'Не удалось следить за состоянием сети.',
-    warning: 'ВК сообщил о возможном взломе или заморозке. Проверьте аккаунт в официальном приложении ВК. Пульс не будет повторять вход.',
-    vk: 'ВК отклонил запрос или требует проверки. Проверьте безопасность аккаунта в официальном приложении ВК.',
+  clearTimeout(loginTimer);
+  if (!ui || ui.webContents.isDestroyed() || quitting || wiping) return;
+  returnToPlayer();
+  setPageIssue(reason==='warning'
+    ? 'ВК сообщил о возможном взломе. Проверьте аккаунт в официальном приложении ВК.'
+    : 'ВК отклонил запрос. Проверьте уведомления в ВК.');
 
-  }[reason];
-  if (vk && !vk.webContents.isDestroyed()) {
-    vk.webContents.stop();
-    vk.webContents.session.closeAllConnections().catch(()=>{});
-  }
-  if (ui && !ui.webContents.isDestroyed()) ui.webContents.setAudioMuted(true);
-  require('electron').dialog.showMessageBox({
-    type:'warning', title:'Пульс', message:'Сеанс остановлен', detail,
-    buttons:['Закрыть Пульс']
-  }).finally(()=>app.quit());
 });
 
 async function vkApiMain(method, params = {}) {
-    if (!guard.active) throw new Error('Сеанс остановлен');
+    if (!guard.active) throw new Error('ВК отклонил запрос');
 
     const current = vkApiSession;
     if (!current) throw new Error('Нет действующей авторизации ВК');
@@ -474,7 +464,6 @@ function createWindow() {
   });
   const uiPermissions = ['media', 'clipboard-sanitized-write', 'fullscreen'];
   if (process.env.VKP_T53) uiPermissions.push('display-capture');
-  ui.webContents.session.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']}, (_d,cb)=>cb({cancel:!guard.active}));
   ui.webContents.session.setPermissionRequestHandler((_wc, perm, cb) => cb(uiPermissions.includes(perm)));
   if (process.env.VKP_SHOT || process.env.VKP_TEST || process.env.VKP_T10) ui.webContents.on('console-message', (_e, l, m, line) => console.log('UI:', m, line));
   ui.webContents.on('console-message', (_e, level, msg, line) => { if (level >= 2) vlog('ui:', msg.slice(0, 300), 'line', line); });
@@ -591,7 +580,11 @@ function createWindow() {
     pageUnavailable('Не удалось загрузить страницу ВК');
   });
   ui.webContents.on('did-finish-load',sendPageStatus);
-  loadVk(VK_HOME);
+  const last=previousStop();
+  if (last?.reason==='warning' && !last.reviewed) {
+    reviewPending=true;
+    setPageIssue('ВК сообщал о возможном взломе. Перед входом проверьте аккаунт в официальном приложении ВК.');
+  } else loadVk(VK_HOME);
 
   layout();
 }
@@ -749,7 +742,7 @@ function niceGenre(g) {
 }
 async function genreWorker() {
   if (genreBusy) return; genreBusy = true;
-  while (genreQ.length && guard.active && !resting()) {
+  while (genreQ.length && !wiping && !quitting && !resting()) {
     const a = genreQ.shift(), k = a.toLowerCase();
     if (k in genres()) continue;
     try {
@@ -1041,7 +1034,7 @@ async function updateFromReleasePage(base) {
   return null;
 }
 async function checkUpdate() {
-  if (resting() || !guard.active || !UPDATE_REPO || !app.isPackaged) return null;
+  if (resting() || quitting || !UPDATE_REPO || !app.isPackaged) return null;
   const base = new URL('https://github.com/' + UPDATE_REPO + '/releases/');
   let info;
   try {
@@ -1110,9 +1103,9 @@ function closeLogin() {
   loginPending = false;
   loginMode = false;
 }
-let redirected = false, pageIssue = '';
+let redirected = false, pageIssue = '', reviewPending=false;
 function sendPageStatus() {
-  if(ui && !ui.webContents.isDestroyed()) ui.webContents.send('page-status',pageIssue);
+  if(ui && !ui.webContents.isDestroyed()) ui.webContents.send('page-status',pageIssue,guard.active,reviewPending);
 }
 function setPageIssue(message) {
   pageIssue=message;
@@ -1129,8 +1122,22 @@ function pageUnavailable(message) {
   returnToPlayer();
   setPageIssue(message);
 }
-ipcMain.on('retry-page',()=>{
+ipcMain.on('retry-page',async()=>{
   if (!pageIssue || !guard.active || wiping || quitting) return;
+  if(reviewPending){
+    setPageIssue('');
+    try {
+      if(remember){
+        const previous=vk.webContents.session;
+        await previous.clearStorageData();
+        await previous.clearCache();
+        await previous.clearAuthCache();
+      }
+      if(!guard.active || wiping || quitting) return;
+      fs.writeFileSync(stopFile,JSON.stringify({...previousStop(),reviewed:true}));
+      reviewPending=false;
+    } catch { setPageIssue('Не удалось очистить предыдущий вход ВК'); return; }
+  }
   setPageIssue('');
   redirected=false;
   goMusic('button');
@@ -1350,52 +1357,26 @@ ipcMain.handle('get-version', () => app.getVersion() + '-beta');
 ipcMain.handle('get-state', () => lastState);
 
 app.whenReady().then(async () => {
-  const power = require('electron').powerMonitor;
-  for (const event of ['suspend','resume']) power.on(event,()=>{ if (guard.active) guard.stop('sleep'); });
   if(fs.existsSync(marker)){
     try { await eraseProfile([session.fromPartition('persist:vk')]); }
     catch { dialog.showErrorBox('Пульс','Не удалось очистить прошлый сеанс. Подключение отменено.'); return app.quit(); }
   }
   const saved=readSettings().remember===true;
   limited=readSettings().limited!==false;
-  const last = previousStop();
-  const warning=last?.reason==='warning';
-  if ((last?.reason === 'vk' || warning) && last.reviewed !== true) {
-    const {response}=await dialog.showMessageBox({
-      type:'warning', title:'Пульс', message:warning?'ВК сообщил о проблеме с аккаунтом в прошлом сеансе':'ВК отклонил запрос в прошлом сеансе',
-      detail:warning?'Сначала восстановите доступ через официальный ВК. При продолжении Пульс удалит сохранённый вход ВК на этом устройстве. Статистика останется.':'Проверьте аккаунт в официальном приложении ВК перед повторным входом.',
-      buttons:['Закрыть','Аккаунт проверен, продолжить'], defaultId:0, cancelId:0
-    });
-    if (response!==1) return app.quit();
-    try {
-      if (warning && saved) {
-        const previous=session.fromPartition('persist:vk');
-        await previous.clearStorageData();
-        await previous.clearCache();
-        await previous.clearAuthCache();
-      }
-      fs.writeFileSync(stopFile,JSON.stringify({...last,reviewed:true}));
-    } catch {
-      dialog.showErrorBox('Пульс','Не удалось завершить предыдущий сеанс. Подключение отменено.');
-      return app.quit();
-    }
-  }
   remember=saved;
   if(remember && !safeStorage.isEncryptionAvailable()){
     dialog.showErrorBox('Пульс','Защищённое хранилище недоступно. Подключение отменено.');
     return app.quit();
   }
-  guard.start(path.join(app.isPackaged ? process.resourcesPath : path.join(__dirname,'build'),'RouteWatch.exe'),()=>{
-    createWindow();
-    discord.enabled=discordEnabled(); if(DISCORD_ID && discord.enabled) discord.connect();
-    if(remember && readSettings().remote) remoteEnable(true,false);
-    if (app.isPackaged && UPDATE_REPO) {
-      setTimeout(checkUpdate,1500);
-      setInterval(checkUpdate,600000);
-    }
-    createTray();
-    registerHotkeys();
-  });
+  createWindow();
+  discord.enabled=discordEnabled(); if(DISCORD_ID && discord.enabled) discord.connect();
+  if(remember && readSettings().remote) remoteEnable(true,false);
+  if (app.isPackaged && UPDATE_REPO) {
+    setTimeout(checkUpdate,1500);
+    setInterval(checkUpdate,600000);
+  }
+  createTray();
+  registerHotkeys();
 });
 
 app.on('will-quit', () => globalShortcut.unregisterAll());

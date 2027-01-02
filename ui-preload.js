@@ -97,7 +97,7 @@ contextBridge.exposeInMainWorld('player', {
   onTgStatus: (fn) => ipcRenderer.on('tg-status', (_e, s) => fn(s)),
   getState: () => ipcRenderer.invoke('get-state'),
   onState: (fn) => ipcRenderer.on('state', (_e, s) => fn(s)),
-  onPageStatus: fn => ipcRenderer.on('page-status',(_e,msg)=>fn(msg)),
+  onPageStatus: fn => ipcRenderer.on('page-status',(_e,msg,canRetry,review)=>fn(msg,canRetry,review)),
   retryPage: () => ipcRenderer.send('retry-page'),
   onVkVisible: (fn) => ipcRenderer.on('vk-visible', (_e, v) => fn(v)),
   onList: (fn) => ipcRenderer.on('list', (_e, l) => fn(l)),

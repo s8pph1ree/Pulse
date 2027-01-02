@@ -541,7 +541,9 @@ player.onState((s) => {
   const k = state.title + '|' + state.paused;
   if (k !== marksKey) { marksKey = k; refreshPlayingMarks(); }
 });
-player.onPageStatus(message=>{
+player.onPageStatus((message,canRetry,review)=>{
+  $('retryPage').hidden=!canRetry;
+  $('retryPage').textContent=review?'Войти заново':'Повторить';
   $('pageIssueText').textContent=message;
   $('pageIssue').hidden=!message;
   if(message) document.getElementById('splash')?.remove();
@@ -1210,7 +1212,7 @@ function renderSafety(info) {
   $('safeStorage').textContent=info.storageFailed?'Ошибка сохранения медиатеки':info.remember?'Вход сохранён. Локальная копия медиатеки зашифрована.':'Временный сеанс. Вход и статистика не сохранятся после закрытия приложения.';
   const reasons={warning:'Предупреждение ВК о возможном взломе',network:'Изменилась сеть', sleep:'Спящий режим',vk:'ВК отклонил запрос или запросил проверку',page:'Страница недоступна',monitor:'Сбой проверки сети'};
   const last=info.last;
-  $('safeLast').textContent=last && reasons[last.reason]?'Последняя остановка · '+new Date(last.at).toLocaleString('ru-RU')+' · '+reasons[last.reason]:'Остановок пока не было';
+  $('safeLast').textContent=last && reasons[last.reason]?'Последнее событие · '+new Date(last.at).toLocaleString('ru-RU')+' · '+reasons[last.reason]:'Предупреждений пока не было';
   $('rememberOption').hidden=info.remember;
   $('rememberNext').classList.toggle('on',info.rememberNext);
   $('rememberNext').setAttribute('aria-checked',String(info.rememberNext));

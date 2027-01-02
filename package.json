@@ -9,9 +9,7 @@
     "start": "electron .",
     "test": "node --test tests/*.test.js",
     "build": "electron-builder --win dir --publish never",
-    "prebuild": "node build/watch.js",
-    "prestart": "node build/watch.js",
-    "dist": "node build/watch.js && electron-builder --win nsis --x64 --publish never"
+    "dist": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "@electron/fuses": "^1.8.0",
@@ -58,13 +56,7 @@
       "installerIcon": "assets/icon.ico",
       "uninstallDisplayName": "Пульс"
     },
-    "afterPack": "build/after-pack.js",
-    "extraResources": [
-      {
-        "from": "build/RouteWatch.exe",
-        "to": "RouteWatch.exe"
-      }
-    ]
+    "afterPack": "build/after-pack.js"
   },
   "volnaDiscord": "1569377532489498766",
   "volnaUpdates": "s8pph1ree/Pulse",

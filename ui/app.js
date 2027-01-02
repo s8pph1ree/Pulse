@@ -541,6 +541,13 @@ player.onState((s) => {
   const k = state.title + '|' + state.paused;
   if (k !== marksKey) { marksKey = k; refreshPlayingMarks(); }
 });
+player.onPageStatus(message=>{
+  $('pageIssueText').textContent=message;
+  $('pageIssue').hidden=!message;
+  if(message) document.getElementById('splash')?.remove();
+});
+$('dismissPageIssue').onclick=()=>$('pageIssue').hidden=true;
+$('retryPage').onclick=()=>player.retryPage();
 player.onVkVisible(({ shown, loginMode }) => {
   document.body.classList.toggle('vk-shown', shown);
   $('backApp').hidden = !shown; // из сайта ВК всегда можно вернуться в приложение

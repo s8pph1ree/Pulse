@@ -30,6 +30,44 @@ async function verify(){
   if(added!==1) return app.exit(1);
   console.log('Search, mix, subscription, IPC, library overlay OK');
   const js=code=>ui.webContents.executeJavaScript(code);
+  const assert=require('node:assert/strict');
+  const wc=vk.webContents;
+  const wait=()=>new Promise(resolve=>setTimeout(resolve,80));
+  const assertPlayer=async()=>{
+    await wait();
+    assert.ok(guard.active && !loginMode && !loginPending);
+    assert.equal(ui.getBounds().height,win.getContentSize()[1]);
+    assert.equal(await js("document.body.classList.contains('vk-shown')"),false);
+  };
+  requestLogin(false);revealLogin();
+  await handleLoginPage(VK_HOME,true);
+  await assertPlayer();
+  requestLogin(false);revealLogin();
+  await handleLoginPage(VK_HOME,null);
+  await assertPlayer();
+  requestLogin(false);revealLogin();
+  const before=offlineLoads;
+  await handleLoginPage('https://vk.ru/feed',true);
+  await assertPlayer();
+  assert.equal(offlineLoads,before+1);
+  await handleLoginPage('https://vk.ru/feed',true);
+  await assertPlayer();
+  assert.equal(offlineLoads,before+1);
+  await handleLoginPage(VK_HOME,true);
+  await assertPlayer();
+  wc.emit('did-fail-load',{},-3,'cancel',VK_HOME,true);
+  wc.emit('did-fail-load',{},-105,'subframe',VK_HOME,false);
+  assert.equal(pageIssue,'');
+  requestLogin(false);revealLogin();
+  wc.emit('did-fail-load',{},-105,'offline',VK_HOME,true);
+  await assertPlayer();
+  assert.equal(await js("document.getElementById('pageIssue').hidden"),false);
+  assert.equal(offlineLoads,before+1);
+  await js("document.getElementById('retryPage').click()");
+  await wait();
+  assert.equal(offlineLoads,before+2);
+  assert.equal(pageIssue,'');
+  console.log('Login return, pending and duplicate redirects, manual retry OK');
   const info=await js("player.securityInfo()");
   if(info.remember!==process.argv.includes('--persist') || vk.webContents.session.isPersistent()!==info.remember || ui.webContents.session.isPersistent()) return app.exit(1);
   await js("document.getElementById('splash')?.remove(); openSettings()");
@@ -58,8 +96,10 @@ async function verify(){
 const source=fs.readFileSync(file,'utf8')
   .replace("path.join(app.getPath('appData'), 'pulse-beta-131')",JSON.stringify(tmp))
   .replace("app.isPackaged ? process.resourcesPath : path.join(__dirname,'build')",JSON.stringify(dir))
-  .replace(/^const loadVk = .*$/m,'const loadVk = () => {};')
+  .replace(/^const loadVk = .*$/m,'let offlineLoads=0; const loadVk = () => {offlineLoads++};')
+  .replace('const hasSession = await hasVkSession();','const hasSession = true;')
+  .replace('vk.webContents.getURL() !== url || vkUnloaded','vkUnloaded')
   .replace('cancel:!guard.active','cancel:true')
-  .replace('    registerHotkeys();','setTimeout('+verify.toString()+',1500);');
-if(!source.includes(JSON.stringify(tmp)) || source.includes('vk.webContents.loadURL(url)') || !source.includes('const loadVk = () => {};')) throw Error('Offline stub missing');
+  .replace('    registerHotkeys();','setTimeout(()=>('+verify.toString()+')().catch(e=>{console.error(e);app.exit(1)}),1500);');
+if(!source.includes(JSON.stringify(tmp)) || source.includes('vk.webContents.loadURL(url)') || !source.includes('const loadVk = () => {offlineLoads++};')) throw Error('Offline stub missing');
 require('node:vm').compileFunction(source,['require','__dirname','process'],{filename:file})(require('node:module').createRequire(file),base,process);

@@ -112,7 +112,7 @@ function layout() {
   vk.setBounds({ x: 0, y: top, width: Math.max(400, w), height: Math.max(100, h - top) });
   ui.setBounds({ x: 0, y: 0, width: w, height: shown ? top : h });
   ui.webContents.send('vk-visible', { shown, loginMode });
-  vk.webContents.send('vk-hidden', !shown);
+  if (!vk.webContents.isDestroyed() && !vk.webContents.isCrashed()) vk.webContents.send('vk-hidden', !shown);
 }
 
 const isVkSite = (u) => /^(m\.)?vk\.(com|ru)$/.test(u.hostname);
@@ -179,6 +179,7 @@ async function onVkTokenCaptured() {
 function onSessionReady() {
   if (!guard.active) return;
   redirected = false;
+  setPageIssue('');
   vkSignedIn = true;
   scheduleVkUnload();
   flushCookies();
@@ -202,7 +203,7 @@ const guard = require('./session-stop').sessionStop(reason => {
     network: 'Windows сообщила об изменении сети. Проверьте подключение и VPN.',
     monitor: 'Не удалось следить за состоянием сети.',
     vk: 'ВК отклонил запрос или требует проверки. Проверьте безопасность аккаунта в официальном приложении ВК.',
-    page: 'Страница ВК недоступна. Автоматический повтор отключён.'
+
   }[reason];
   if (vk && !vk.webContents.isDestroyed()) {
     vk.webContents.stop();
@@ -529,8 +530,7 @@ function createWindow() {
   vk.webContents.on('render-process-gone', (_e, d) => {
     if (quitting || vkUnloaded) return; // выгрузили сами
     vlog('vk page gone:', d.reason);
-    loginMode = false; layout();
-    guard.stop('page');
+    pageUnavailable('Окно входа ВК закрылось');
   });
 
   // Пассивно читаем параметры веб-сессии ВК (без блокировки запросов сайта или рекламы).
@@ -585,8 +585,11 @@ function createWindow() {
   vk.webContents.on('did-navigate', (_e, url) => checkUrl(url));
   vk.webContents.on('did-navigate-in-page', (_e, url, isMainFrame) => { if (isMainFrame) checkUrl(url); });
   vk.webContents.on('did-fail-load', (_e, code, desc, url, isMain) => {
-    if (isMain && code !== -3) guard.stop('page');
+    if (!isMain || code === -3 || vkUnloaded || !guard.active) return;
+    if (securityPage(url)) return guard.stop('vk');
+    pageUnavailable('Не удалось загрузить страницу ВК');
   });
+  ui.webContents.on('did-finish-load',sendPageStatus);
   loadVk(VK_HOME);
 
   layout();
@@ -1103,33 +1106,80 @@ function closeLogin() {
   loginPending = false;
   loginMode = false;
 }
-let redirected = false;
+let redirected = false, pageIssue = '';
+function sendPageStatus() {
+  if(ui && !ui.webContents.isDestroyed()) ui.webContents.send('page-status',pageIssue);
+}
+function setPageIssue(message) {
+  pageIssue=message;
+  sendPageStatus();
+}
+function returnToPlayer() {
+  closeLogin();
+  layout();
+  boot(100,'Готово');
+}
+function pageUnavailable(message) {
+  if (!guard.active || quitting || wiping) return;
+  if (vkUnloaded && initialLoaded) return;
+  returnToPlayer();
+  setPageIssue(message);
+}
+ipcMain.on('retry-page',()=>{
+  if (!pageIssue || !guard.active || wiping || quitting) return;
+  setPageIssue('');
+  redirected=false;
+  goMusic('button');
+});
 function goMusic(why) {
-  if (why !== 'button' && redirected) return guard.stop('page');
+  if(!guard.active) return;
+  if (why !== 'button' && redirected) {
+    if (vk.webContents.isLoadingMainFrame()) return;
+    return pageUnavailable('ВК не открыл раздел музыки');
+  }
   redirected = true;
+  setPageIssue('');
   vlog('back to music:', why);
   vkUnloaded = false;
   clearTimeout(vkUnloadTimer);
-  closeLogin();
+  returnToPlayer();
   loadVk(VK_HOME);
-  layout();
 }
-rawIPC.on('vk-auth', async (e, logged) => {
-  if (!guard.active || !fromVkPage(e)) return;
-  const url = vk.webContents.getURL();
+rawIPC.on('vk-auth', (e,logged)=>{
+  if (!guard.active || !fromVkPage(e) || e.senderFrame.url !== vk.webContents.getURL()) return;
+  handleLoginPage(e.senderFrame.url,logged).catch(()=>pageUnavailable('Не удалось завершить переход в Пульс'));
+});
+async function handleLoginPage(url,logged) {
   let u; try { u = new URL(url); } catch { return; }
   if (u.protocol !== 'https:') return;
+  if (securityPage(url)) return guard.stop('vk');
+  if (logged === null) {
+    const hasSession = await hasVkSession();
+    if (!guard.active || vk.webContents.getURL() !== url || vkUnloaded) return;
+    if (isVkLogin(u)) return requestLogin(false);
+    if (!hasSession) {
+      if (loginPending || loginMode) return;
+      if (isVkMusic(u)) return requestLogin();
+      if (u.pathname === '/') return requestLogin(false);
+      return pageUnavailable('Не удалось подтвердить вход в ВК');
+    }
+    // A settled music page may have no profile button. Restore the player
+    // even if the login pane is still visible or its timer is pending.
+    logged = true;
+  }
   if (logged === true) {
     if (!isVkSite(u) || isVkLogin(u)) return;
     vkSignedIn = true;
     if (!isVkMusic(u)) return goMusic('site confirmed login');
-    closeLogin();
-    layout();
+    returnToPlayer();
+    setPageIssue('');
     flushCookies();
     if (vkApiSession) onSessionReady();
     else {
-      boot(80, 'Подготовка сессии…');
-      setTimeout(() => { if (!initialLoaded && !loginMode && !loginPending) boot(100, 'Готово'); }, 8000);
+      setTimeout(() => {
+        if (guard.active && !initialLoaded && !loginMode && !loginPending && !vkApiSession && !pageIssue)
+          setPageIssue('Вход выполнен, музыка пока недоступна');
+      },8000);
     }
   } else if (logged === false) {
     if (initialLoaded) return guard.stop('vk');
@@ -1140,23 +1190,15 @@ rawIPC.on('vk-auth', async (e, logged) => {
     for (const type of ['friends', 'discover']) if (vkAccountLoads.has(type)) ui?.webContents.send(type, null);
     vkAccountLoads.clear();
     requestLogin(!isVkLogin(u) && u.pathname !== '/');
-  } else {
-    const hasSession = await hasVkSession();
-    if (vk.webContents.getURL() !== url || loginPending || loginMode) return;
-    if (hasSession && isVkMusic(u)) {
-      if (vkApiSession) onSessionReady();
-      else boot(100, 'Готово');
-    } else if (isVkMusic(u)) requestLogin();
-    else if (isVkLogin(u) || u.pathname === '/') requestLogin(false);
-    else guard.stop('page');
   }
-});
+}
 
 function requestLogin(openHome = true) {
   if (!guard.active || loginMode || loginPending) return;
   if (Date.now() < backToAppUntil) { boot(100, 'Готово'); return; }
   vkUnloaded = false;
   clearTimeout(vkUnloadTimer);
+  setPageIssue('');
   loginPending = true;
   boot(90, 'Открываем вход ВК…');
   if (openHome) loadVk(LOGIN_URL);

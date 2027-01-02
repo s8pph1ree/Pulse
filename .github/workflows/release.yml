@@ -21,29 +21,19 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 20
           cache: npm
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Tests
-        run: npm test
 
       - name: Syntax check
         shell: pwsh
         run: |
           $files = @(
             'main.js',
-            'catalog.js',
-            'accounts.js',
-            'server.js',
-            'sources.js',
-            'ui/catalog.js',
-            'ui/community.js',
-            'ui/mix.js',
-            'ui/radio.js',
-            'radio.js',
+            'vk-api.js',
+            'vk-preload.js',
             'ui-preload.js',
             'remote.js',
             'discord.js',
@@ -66,7 +56,7 @@ jobs:
           $pkg = Get-Content package.json -Raw | ConvertFrom-Json
           $ver = $pkg.version
           $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "v$ver" }
-          $exe = Get-ChildItem release/sonar/SONAR-Setup-*.exe | Select-Object -First 1
+          $exe = Get-ChildItem release/Pulse-Setup-*.exe | Select-Object -First 1
           if (-not $exe) { throw "Installer not found in release/" }
           $sha = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
           "$sha  $($exe.Name)" | Set-Content -Encoding ascii release/SHA256SUMS.txt
@@ -80,7 +70,7 @@ jobs:
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: release/sonar/SONAR-Setup-*.exe
+          subject-path: release/Pulse-Setup-*.exe
 
       - name: Publish GitHub Release
         shell: pwsh
@@ -92,7 +82,7 @@ jobs:
           $file = "${{ steps.hash.outputs.file }}"
           $sha = "${{ steps.hash.outputs.sha256 }}"
           $notes = @"
-          ### SONAR $ver
+          ### Пульс $ver
 
           Установщик собран автоматически на чистой виртуальной машине **GitHub Actions** (``windows-latest``) напрямую из исходного кода этого коммита с включёнными Electron Fuses.
 
@@ -109,12 +99,10 @@ jobs:
           $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
           $notes | Set-Content -Encoding utf8 $notesFile
 
-          $flags = @()
-          if ($ver.Contains("-")) { $flags += "--prerelease" }
           $exists = gh release view $tag -R ${{ github.repository }} 2>$null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag "release/sonar/$file" "release/SHA256SUMS.txt" --clobber -R ${{ github.repository }}
-            gh release edit $tag --title "SONAR $ver" --notes-file $notesFile -R ${{ github.repository }}
+            gh release upload $tag "release/$file" "release/SHA256SUMS.txt" --clobber -R ${{ github.repository }}
+            gh release edit $tag --title "Пульс $ver" --notes-file $notesFile -R ${{ github.repository }}
           } else {
-            gh release create $tag @flags "release/sonar/$file" "release/SHA256SUMS.txt" --title "SONAR $ver" --notes-file $notesFile -R ${{ github.repository }}
+            gh release create $tag "release/$file" "release/SHA256SUMS.txt" --title "Пульс $ver" --notes-file $notesFile -R ${{ github.repository }}
           }

@@ -8,7 +8,7 @@ module.exports = (ipc, view) => {
   ipc.on('native-state', (e, track) => {
     if (e.sender !== view()) return;
     const field = s => typeof s === 'string' ? s.replace(/\s+/gu, ' ').trim().slice(0, 110) : '';
-    caption = track?.id?.startsWith('l:') && track.hasMedia && !track.paused && field(track.title)
+    caption = track?.hasMedia && !track.paused && field(track.title)
       ? [field(track.artist), field(track.title)].join('\n') : '';
   });
   function notify(n) {

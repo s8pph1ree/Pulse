@@ -16,29 +16,19 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 20
           cache: npm
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Tests
-        run: npm test
 
       - name: Syntax check
         shell: pwsh
         run: |
           $files = @(
             'main.js',
-            'catalog.js',
-            'accounts.js',
-            'server.js',
-            'sources.js',
-            'ui/catalog.js',
-            'ui/community.js',
-            'ui/mix.js',
-            'ui/radio.js',
-            'radio.js',
+            'vk-api.js',
+            'vk-preload.js',
             'ui-preload.js',
             'remote.js',
             'discord.js',

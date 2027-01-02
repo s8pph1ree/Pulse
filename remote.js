@@ -1,11 +1,11 @@
-// Пульт с телефона: маленький веб-сервер в домашней сети. Телефон сканирует QR-код и управляет «SONARом» из браузера.
+// Пульт с телефона: маленький веб-сервер в домашней сети. Телефон сканирует QR-код и управляет «Пульсом» из браузера.
 // Защита: сервер работает, только пока пульт включён; каждый запрос должен нести секретный ключ из QR-кода.
 const http = require('http');
 const os = require('os');
 const crypto = require('crypto');
 
 // что можно делать с пульта (удалять треки и менять аккаунт — нельзя)
-const ALLOWED = new Set(['toggle', 'next', 'prev', 'seek', 'seekRel', 'volume', 'shuffle']);
+const ALLOWED = new Set(['toggle', 'next', 'prev', 'seek', 'seekRel', 'volume', 'shuffle', 'add', 'mix', 'card']);
 
 function lanAddress() {
   const all = [];
@@ -51,7 +51,7 @@ class Remote {
     const k = u.searchParams.get('k') || '';
     // ключ сравниваем без утечки по времени
     const ok = k.length === this.key.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(this.key));
-    if (!ok) return this.send(res, 403, 'Нет доступа. Отсканируйте QR-код в настройках «SONAR» ещё раз.', 'text/plain; charset=utf-8');
+    if (!ok) return this.send(res, 403, 'Нет доступа. Отсканируйте QR-код в настройках «Пульса» ещё раз.', 'text/plain; charset=utf-8');
     if (u.pathname === '/') return this.send(res, 200, PAGE, 'text/html; charset=utf-8');
     if (u.pathname === '/api/state') {
       const s = this.getState() || {};

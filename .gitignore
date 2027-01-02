@@ -11,6 +11,3 @@ vk-active-row.html
 vk-row-hover.html
 tools/rcedit-x64.exe
 docs/README.md
-
-*.sqlite*
-.env

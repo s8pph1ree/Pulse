@@ -35,11 +35,7 @@ const dumpStore = (sync) => {
 setInterval(() => dumpStore(false), 20000);
 window.addEventListener('beforeunload', () => dumpStore(true));
 
-contextBridge.exposeInMainWorld('bridge', {
-  reload:()=>ipcRenderer.send("account-reload"),
-  identity:()=>ipcRenderer.sendSync('identity'),
-  catalog:(op,arg)=>ipcRenderer.invoke('catalog',op,arg),
-  localIndex:rows=>ipcRenderer.send('local-index',rows),
+contextBridge.exposeInMainWorld('player', {
   radioSet: on => ipcRenderer.send('radio-set', !!on),
   radioBlocked: on => ipcRenderer.send('radio-blocked', !!on),
   radioData: data => ipcRenderer.send('radio-data', data),
@@ -66,6 +62,10 @@ contextBridge.exposeInMainWorld('bridge', {
   // свой плеер
   setEngine: (name) => ipcRenderer.send('engine', name),
   nativeState: (st) => ipcRenderer.send('native-state', st),
+  nativeResolve: (list) => ipcRenderer.invoke('native-resolve', list),
+  nativeSearch: (q) => ipcRenderer.invoke('native-search', q),
+  nativeMix: count => ipcRenderer.invoke('native-mix', count),
+  nativePlaylist: (playlist) => ipcRenderer.invoke('native-playlist', playlist),
   onNativeCmd: (fn) => ipcRenderer.on('native-cmd', (_e, c) => fn(c)),
   onRemoteCmd: (fn) => ipcRenderer.on('remote-cmd', (_e, c) => fn(c)),
   remoteExtra: (x) => ipcRenderer.send('remote-extra', x),
@@ -74,7 +74,10 @@ contextBridge.exposeInMainWorld('bridge', {
   onArtistHint: (fn) => ipcRenderer.on('artist-hint', (_e, a) => fn(a)),
   onMyCount: (fn) => ipcRenderer.on('mycount', (_e, c) => fn(c)),
   onMaximized: (fn) => ipcRenderer.on('maximized', (_e, v) => fn(v)),
+  subscription: () => ipcRenderer.invoke('subscription'),
+  openSubs: () => ipcRenderer.send('open-subs'),
   openBoosty: () => ipcRenderer.send('open-boosty'),
+  logout: () => ipcRenderer.invoke('logout'),
   onMiniMode: (fn) => ipcRenderer.on('mini-mode', (_e, v) => fn(v)),
   saveCard: (dataUrl) => ipcRenderer.invoke('save-card', dataUrl),
   openPath: (p) => ipcRenderer.send('open-path', p),
@@ -91,6 +94,7 @@ contextBridge.exposeInMainWorld('bridge', {
   onTgStatus: (fn) => ipcRenderer.on('tg-status', (_e, s) => fn(s)),
   getState: () => ipcRenderer.invoke('get-state'),
   onState: (fn) => ipcRenderer.on('state', (_e, s) => fn(s)),
+  onVkVisible: (fn) => ipcRenderer.on('vk-visible', (_e, v) => fn(v)),
   onList: (fn) => ipcRenderer.on('list', (_e, l) => fn(l)),
   onPinned: (fn) => ipcRenderer.on('pinned', (_e, v) => fn(v)),
 });

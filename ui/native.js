@@ -1,5 +1,5 @@
-// Собственный плеер «SONAR»: единый <audio> по прямым ссылкам из API SONAR.
-// Играет все списки: «Моя музыка», поиск, исполнитель, чарт, подборки дня, SONAR MIX, друг, «Слушать вместе».
+// Собственный плеер «Пульса»: единый <audio> по прямым ссылкам из API ВК.
+// Играет все списки: «Моя музыка», поиск, исполнитель, чарт, подборки дня, VK Микс, друг, «Слушать вместе».
 (function () {
   let audio;
   function createPlayer() {
@@ -39,8 +39,7 @@
     return exp - Date.now() > 120e3 && Date.now() - c.at < 6 * 3600e3;
   };
   async function resolve(ts) {
-    const need = ts.filter((t) => t && (/^[ao]:/.test(t.id) || /^l:/.test(t.id) && !urlFresh(cache.get(t.id))));
-    for (const t of need) cache.delete(t.id);
+    const need = ts.filter((t) => t && /^aid:-?\d+_\d+$/.test(t.id) && !urlFresh(cache.get(t.id)));
     if (need.length) {
       const got = await window.player.nativeResolve(need.map((t) => ({ id: t.id, key: t.key || '' })));
       for (const g of got) cache.set(g.id, { url: g.url, cover: g.cover, dur: g.dur, title: g.title, artist: g.artist, at: Date.now() });
@@ -71,7 +70,7 @@
   function emit(force) {
     if (!NP.active || !cur) return;
     const st = {
-      id: cur.catalogId || (/^[aol]:/.test(cur.id || '') ? cur.id : ''), key: cur.key || '',
+      id: cur.vkId || (/^aid:/.test(cur.id || '') ? cur.id : ''), key: cur.key || '',
       source, sourceTitle, owned: !!NP.hooks.owned(cur), title: cur.title, artist: cur.artist, artwork: cur.cover || '',
       position: audio.currentTime || 0, duration: audio.duration && isFinite(audio.duration) ? audio.duration : (cur.dur || 0),
       paused: audio.paused, volume: audio.volume, hasMedia: true, native: true,
@@ -95,15 +94,15 @@
     if (my !== token) return;
     if (!c || !c.url) {
       // трек недоступен (нет прав, удалён) — ищем другую загрузку, иначе следующий
-      const byName = !/^[aol]:/.test(t.id);
+      const byName = !/^aid:/.test(t.id);
       if (!byName) { skipBroken(); return; }
       const alt = await alternative(t, t.id).catch(() => null);
       if (my !== token) return;
-      if (alt) { c = { url: alt.url, cover: alt.cover, dur: alt.dur, at: Date.now(), catalogId: alt.id, key: alt.key }; if (byName) cache.set(t.id, c); else NP.hooks.toast('Этот трек недоступен — включаю другую загрузку'); }
+      if (alt) { c = { url: alt.url, cover: alt.cover, dur: alt.dur, at: Date.now(), vkId: alt.id, key: alt.key }; if (byName) cache.set(t.id, c); else NP.hooks.toast('Этот трек недоступен — включаю другую загрузку'); }
       else { if (++fails > 6) { fails = 0; return; } return step(1, true); }
     }
-    // catalogId — настоящий трек SONAR (для треков, найденных по названию): нужен, чтобы добавить его в «Мою музыку»
-    cur = { ...t, url: c.url, cover: t.cover || c.cover || '', dur: c.dur || 0, retried: false, catalogId: c.catalogId || (/^[aol]:/.test(t.id) ? t.id : ''), key: c.key || t.key };
+    // vkId — настоящий трек ВК (для треков, найденных по названию): нужен, чтобы добавить его в «Мою музыку»
+    cur = { ...t, url: c.url, cover: t.cover || c.cover || '', dur: c.dur || 0, retried: false, vkId: c.vkId || (/^aid:/.test(t.id) ? t.id : ''), key: c.key || t.key };
     radio.source(c.url);
     audio.volume = NP.hooks.volume();
     if (startAt) { const at = startAt; startAt = 0; audio.addEventListener('loadedmetadata', () => { if (my === token) audio.currentTime = at; }, { once: true }); }
@@ -111,6 +110,8 @@
     if (autoplay) audio.play().catch(() => {});
     // заранее берём ссылки на следующие треки — переключение без задержки
     if (source === 'mix' && order.length - pos <= 6) moreMix();
+    const next = [1, 2].map((d) => list[order[source === 'mix' ? pos + d : (pos + d) % order.length]]);
+    setTimeout(() => { if (my === token) resolve(next).catch(() => {}); }, 1500);
   }
   // Трек заглючил (ошибка, не грузится, завис) — просто следующий
   let wantPlay = false, lastProgressAt = 0, lastTime = -1, loadAt = 0;
@@ -154,7 +155,7 @@
   const mixName = t => [t.artist, t.title].join('|').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
   let recent = [], mixLoading = null, mixEnded = false;
   try {
-    const saved = JSON.parse((window.sonarStorage||localStorage).getItem(historyKey));
+    const saved = JSON.parse(localStorage.getItem(historyKey));
     if (Array.isArray(saved)) recent = saved.filter(x => x?.id && x.name).slice(-200);
   } catch {}
   function rememberMix(t) {
@@ -162,7 +163,7 @@
     recent = recent.filter(x => x.id !== t.id && x.name !== name);
     recent.push({ id: t.id, name });
     if (recent.length > 200) recent.shift();
-    try { (window.sonarStorage||localStorage).setItem(historyKey, JSON.stringify(recent)); } catch {}
+    try { localStorage.setItem(historyKey, JSON.stringify(recent)); } catch {}
   }
   async function freshMix(queue, valid) {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -210,7 +211,7 @@
         if (pos + d >= order.length) {
           mixEnded = true;
           audio.pause(); emit(true);
-          NP.hooks.toast('Нет новых треков SONAR MIXа. Нажмите ▶, чтобы повторить запрос');
+          NP.hooks.toast('Нет новых треков VK Микса. Нажмите ▶, чтобы повторить запрос');
           return;
         }
       }
@@ -223,7 +224,7 @@
 
   // Начать список: tracks — массив треков интерфейса ({ id, key?, title, artist, cover })
   NP.play = function (tracks, index, opts = {}) {
-    // треки без id SONAR (например, чарт со страницы) находим поиском по названию
+    // треки без id ВК (например, чарт со страницы) находим поиском по названию
     list = (tracks || []).filter((t) => t && t.title);
     if (!list.length) return false;
     for (const t of list) {
@@ -241,12 +242,7 @@
     return true;
   };
   // Один трек по названию (пульт, «Слушать вместе»)
-  NP.playSearch = async function ({ id, artist, title }, opts = {}) {
-    if (/^[ao]:[a-zA-Z0-9_-]+$/.test(id)) {
-      const [t]=await window.player.nativeResolve([{id}]);
-      if(!t||opts.isCurrent&&!opts.isCurrent())return false;
-      return NP.play([{...t,artist:t.artist||artist,title:t.title||title}],0,opts);
-    }
+  NP.playSearch = async function ({ artist, title }, opts = {}) {
     const alt = await alternative({ artist, title }, '').catch(() => null);
     if (opts.isCurrent && !opts.isCurrent()) return false;
     if (!alt) {
@@ -256,19 +252,19 @@
     cache.set(alt.id, { url: alt.url, cover: alt.cover, dur: alt.dur, at: Date.now() });
     return NP.play([alt], 0, { source: 'list', sourceTitle: '', ...opts });
   };
-  // SONAR MIX своим плеером
+  // VK Микс своим плеером
   NP.playMix = async function () {
     const my = token;
     const got = await freshMix([], () => my === token);
     if (my !== token) return true;
     if (!got.length) return false;
     for (const g of got) if (g.url) cache.set(g.id, { url: g.url, cover: g.cover, dur: g.dur, at: Date.now() });
-    const first = (await resolve(got.slice(0, 1)).catch(() => [])).findIndex((g) => g?.url);
+    const first = (await resolve(got.slice(0, 5)).catch(() => [])).findIndex((g) => g?.url);
     if (my !== token) return true;
     if (first < 0) return false;
-    return NP.play(got, first, { source: 'mix', sourceTitle: 'SONAR MIX', shuffle: false });
+    return NP.play(got, first, { source: 'mix', sourceTitle: 'VK Микс', shuffle: false });
   };
-  // Отдать звук плееру SONAR (SONAR MIX, подборки)
+  // Отдать звук плееру ВК (VK Микс, подборки)
   NP.stop = function () {
     if (!NP.active) return;
     NP.active = false; token++;

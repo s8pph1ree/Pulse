@@ -23,15 +23,15 @@ function mergeStats(A, B) {
     const b = player.storeBackup();
     if (!b) return;
     for (const [k, v] of Object.entries(b)) {
-      const cur = sonar.scoped.getItem(k);
-      if (cur == null) { sonar.scoped.setItem(k, v); continue; }
-      if (k === 'stats' && v !== cur) sonar.scoped.setItem(k, JSON.stringify(mergeStats(JSON.parse(cur), JSON.parse(v))));
+      const cur = localStorage.getItem(k);
+      if (cur == null) { localStorage.setItem(k, v); continue; }
+      if (k === 'stats' && v !== cur) localStorage.setItem(k, JSON.stringify(mergeStats(JSON.parse(cur), JSON.parse(v))));
     }
   } catch (e) { console.warn('restore failed', e && e.message); }
 })();
 const $ = (id) => document.getElementById(id);
 // Обложка по умолчанию — для треков без своей обложки (или если она не загрузилась)
-const DEFAULT_COVER = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22b%22%20cx%3D%22.3%22%20cy%3D%22.2%22%20r%3D%221.1%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%233a1b2a%22/%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%231c1c1e%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22n%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2351ead9%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23488cff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c86bff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22url%28%23b%29%22/%3E%3Cg%20transform%3D%22translate%2813.5%2013.5%29%20scale%28.58%29%22%3E%3Cpath%20fill%3D%22url%28%23n%29%22%20d%3D%22M25%2046.5V17.4c0-1.6%201.1-3%202.7-3.3l20-4.1c2-.4%203.8%201.1%203.8%203.1V41a7.5%206.5%200%201%201-4-5.7V22.6l-18.5%203.8v20.1a7.5%206.5%200%201%201-4-5.7%22/%3E%3C/g%3E%3C/svg%3E';
+const DEFAULT_COVER = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22b%22%20cx%3D%22.3%22%20cy%3D%22.2%22%20r%3D%221.1%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%233a1b2a%22/%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%231c1c1e%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22n%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff9f43%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23fa2d48%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c86bff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22url%28%23b%29%22/%3E%3Cg%20transform%3D%22translate%2813.5%2013.5%29%20scale%28.58%29%22%3E%3Cpath%20fill%3D%22url%28%23n%29%22%20d%3D%22M25%2046.5V17.4c0-1.6%201.1-3%202.7-3.3l20-4.1c2-.4%203.8%201.1%203.8%203.1V41a7.5%206.5%200%201%201-4-5.7V22.6l-18.5%203.8v20.1a7.5%206.5%200%201%201-4-5.7%22/%3E%3C/g%3E%3C/svg%3E';
 
 const els = {
   bg: $('bg'), art: $('art'), artWrap: $('artWrap'),
@@ -43,12 +43,12 @@ const els = {
 
 // Громкость, которую выставил человек, — помним между запусками и показываем сразу
 let savedVolume = null;
-try { let v = player.volumeGet(); if (v == null) v = parseFloat(sonar.scoped.getItem('volume')); if (v >= 0 && v <= 1) savedVolume = v; } catch {}
+try { let v = player.volumeGet(); if (v == null) v = parseFloat(localStorage.getItem('volume')); if (v >= 0 && v <= 1) savedVolume = v; } catch {}
 function saveVolume(v) {
-  // SONAR присылает громкость 4 раза в секунду — пишем, только когда она реально изменилась
+  // ВК присылает громкость 4 раза в секунду — пишем, только когда она реально изменилась
   if (savedVolume != null && Math.abs(savedVolume - v) < 0.005) return;
   savedVolume = v;
-  try { sonar.scoped.setItem('volume', String(v)); } catch {}
+  try { localStorage.setItem('volume', String(v)); } catch {}
   player.volumeSave(v);
 }
 let state = { duration: 0, position: 0, paused: true, volume: savedVolume ?? 1 };
@@ -60,7 +60,7 @@ function saveLastTrack(force) {
   lastSavedTrackKey = k;
   lastSavedTrackAt = Date.now();
   try {
-    sonar.scoped.setItem('lastTrack', JSON.stringify({
+    localStorage.setItem('lastTrack', JSON.stringify({
       id: state.id || '', key: state.key || '', title: state.title, artist: state.artist || '',
       artwork: /^https?:/.test(state.artwork || '') ? state.artwork : '',
       position: state.position || 0, duration: state.duration || 0,
@@ -88,18 +88,18 @@ function paint(slider) {
   slider.style.setProperty('--p', `${p}%`);
 }
 
-// После нажатия ▶/⏸ SONAR ещё ~1 с плавно затухает и шлёт старое состояние —
+// После нажатия ▶/⏸ ВК ещё ~1 с плавно затухает и шлёт старое состояние —
 // в это время доверяем нажатию, чтобы обложка не дёргалась
 let pending = null;
 let pendingSrc = null; // { source, title, until }
-const holdSource = (source, title) => { pendingSrc = { source, title: title || '', until: Date.now() + 8000 }; showLoader(source === 'mix' ? 'SONAR MIX' : title); };
+const holdSource = (source, title) => { pendingSrc = { source, title: title || '', until: Date.now() + 8000 }; showLoader(source === 'mix' ? 'VK Микс' : title); };
 function resumeNative() {
   if (typeof myPreloaded === 'undefined') return false;
-  // последним играл Микс — продолжаем Микс своим плеером (SONAR подберёт новые треки)
+  // последним играл Микс — продолжаем Микс своим плеером (ВК подберёт новые треки)
   if (state.title && state.source === 'mix') {
-    holdSource('mix', 'SONAR MIX');
+    holdSource('mix', 'VK Микс');
     NP.playMix().then((ok) => {
-      if (!ok) { pending = null; pendingSrc = null; hideLoader(); toast('Не удалось запустить SONAR MIX'); }
+      if (!ok) { pending = null; pendingSrc = null; hideLoader(); toast('Не удалось запустить VK Микс'); }
     });
     return true;
   }
@@ -129,17 +129,17 @@ function optimisticToggle() {
 
 function render(s, fromVk = false) {
   if (pending) {
-    // Держим показанный трек, пока SONAR не подтвердит его (или не выйдет время)
+    // Держим показанный трек, пока ВК не подтвердит его (или не выйдет время)
     const confirmed = pending.track && tkey(s.title) && (tkey(s.title).startsWith(tkey(pending.track.title).slice(0, 12)) ||
       tkey(pending.track.title).startsWith(tkey(s.title).slice(0, 12)));
-    // подтверждением считаем только свежие данные от SONAR, а не нашу же перерисовку
+    // подтверждением считаем только свежие данные от ВК, а не нашу же перерисовку
     if (Date.now() > pending.until || (fromVk && confirmed)) pending = null;
     else {
       s = { ...s, paused: pending.paused };
       if (pending.track) s = { ...s, ...pending.track, position: 0, duration: 0 };
     }
   }
-  // выбранный источник (подборка, чарт, SONAR MIX) держим, пока SONAR не подтвердит, что играет именно он
+  // выбранный источник (подборка, чарт, VK Микс) держим, пока ВК не подтвердит, что играет именно он
   if (pendingSrc) {
     if (Date.now() > pendingSrc.until || (fromVk && s.source === pendingSrc.source && (s.sourceTitle || '') === pendingSrc.title)) pendingSrc = null;
     else s = { ...s, source: pendingSrc.source, sourceTitle: pendingSrc.title };
@@ -149,10 +149,10 @@ function render(s, fromVk = false) {
   const setText = (el, v) => { if (el.textContent !== v) el.textContent = v; };
   setText(els.title, s.title || 'Ничего не играет');
   setText(els.artist, s.artist || 'Выберите трек в «Моей музыке»');
-  const dt = s.title ? `${s.title} — ${s.artist}` : 'SONAR';
+  const dt = s.title ? `${s.title} — ${s.artist}` : 'Пульс';
   if (document.title !== dt) document.title = dt;
 
-  // Подменяем мелкую обложку SONAR на большую из iTunes, когда она найдётся
+  // Подменяем мелкую обложку ВК на большую из iTunes, когда она найдётся
   const hk = `${s.artist}|${s.title}`;
   if (s.title && hiRes.key !== hk) {
     hiRes = { key: hk, url: '' };
@@ -250,13 +250,13 @@ let tracks = [];
 let lastQuery = '';
 
 function setTab(name) {
-  tab = name; window.dispatchEvent(new Event('sonar-tab'));
+  tab = name;
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
   $('playerView').hidden = name !== 'player';
   lib.view.hidden = name === 'player' || name === 'profile';
   $('profileView').hidden = name !== 'profile';
   animateIn(name === 'player' ? $('playerView') : name === 'profile' ? $('profileView') : lib.view);
-  if (name === 'profile') { renderProfile(); player.cmd('profile'); loadFullMyInBackground(); refreshFriends(); }
+  if (name === 'profile') { renderProfile(); renderSub(); checkSub(); player.cmd('profile'); loadFullMyInBackground(); refreshFriends(); }
   if (name !== 'player' && name !== 'profile') { lib.title.classList.remove('swap'); void lib.title.offsetWidth; lib.title.classList.add('swap'); }
   staggerNext = true;
   updateMini();
@@ -298,13 +298,13 @@ const tkey = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''
 function isPlaying(t) {
   // свой плеер знает точный трек — отмечаем только его, а не все копии с тем же названием
   const c = NP.active && NP.current();
-  if (c && /^[aol]:/.test(t.id || '') && (/^[aol]:/.test(c.id) || c.catalogId)) return t.id === c.id || t.id === c.catalogId;
+  if (c && /^aid:/.test(t.id || '') && (/^aid:/.test(c.id) || c.vkId)) return t.id === c.id || t.id === c.vkId;
   const a = tkey(state.title), b = tkey(t.title);
   return !!a && !!b && (a === b || a.startsWith(b) || b.startsWith(a));
 }
 
 // ---------- Сортировка «Моей музыки» ----------
-// SONAR отдаёт треки в порядке добавления (новые сверху) — это и есть исходный порядок.
+// ВК отдаёт треки в порядке добавления (новые сверху) — это и есть исходный порядок.
 const SORTS = [
   { id: 'new', label: 'По дате добавления (новые)' },
   { id: 'old', label: 'По дате добавления (старые)' },
@@ -314,7 +314,7 @@ const SORTS = [
   { id: 'dur', label: 'По длительности' },
 ];
 let sortId = 'new';
-try { sortId = sonar.scoped.getItem('sort') || 'new'; } catch {}
+try { sortId = localStorage.getItem('sort') || 'new'; } catch {}
 const secs = (d) => { const p = String(d || '').split(':').map(Number); return p.reduce((a, x) => a * 60 + (x || 0), 0); };
 const coll = new Intl.Collator('ru', { sensitivity: 'base', numeric: true });
 
@@ -349,7 +349,7 @@ $('sortMenu').onclick = (e) => {
   const b = e.target.closest('[data-sort]');
   if (!b) return;
   sortId = b.dataset.sort;
-  try { sonar.scoped.setItem('sort', sortId); } catch {}
+  try { localStorage.setItem('sort', sortId); } catch {}
   renderSortMenu();
   toggleSortMenu(false);
   showList(rawTracks);
@@ -370,8 +370,7 @@ function showList(list, emptyText) {
   lib.list.innerHTML = list.map((t, i) => `
     <div class="row${isPlaying(t) ? ' playing' : ''}${state.paused ? ' paused' : ''}" data-i="${i}" style="--d:${Math.min(i, 14)}">
       <div class="row-art"><img src="${esc(t.cover || DEFAULT_COVER)}" loading="lazy" decoding="async" alt=""><div class="eq"><i></i><i></i><i></i></div></div>
-      <div class="row-text"><div class="row-title">${esc(t.title)}</div><div class="row-artist">${esc(t.artist)} · ${esc(sonar.source(t))}</div></div>
-      <button class="more" data-more="${i}">•••</button>
+      <div class="row-text"><div class="row-title">${esc(t.title)}</div><div class="row-artist">${esc(t.artist)}</div></div>
       ${tab === 'search' ? `<button class="add-btn${addedIds.has(t.id) ? ' done' : ''}" data-add="${i}" title="Добавить в мою музыку">${addedIds.has(t.id) ? CHECK_SVG : PLUS_SVG}</button>`
         : `<div class="row-dur">${esc(t.duration)}</div>${tab === 'my' && !t.temp ? `<button class="add-btn done mine" data-add="${i}" title="Убрать из моей музыки"><span class="ic-check">${CHECK_SVG}</span><span class="ic-minus">${MINUS_SVG}</span></button>` : ''}`}
     </div>`).join('');
@@ -397,7 +396,7 @@ lib.list.addEventListener('click', (e) => {
   const t = tracks[b.dataset.add];
   if (!t || b.classList.contains('busy')) return;
   b.classList.add('busy');
-  // удаление: сразу прячем строку (вернём, если SONAR откажет); передаём номер записи и название
+  // удаление: сразу прячем строку (вернём, если ВК откажет); передаём номер записи и название
   if (b.classList.contains('done')) {
     if (tab === 'my') {
       const k = normKey(t);
@@ -407,7 +406,7 @@ lib.list.addEventListener('click', (e) => {
       setTimeout(() => { myPreloaded = (myPreloaded || []).filter((x) => normKey(x) !== k); if (tab === 'my') showList(myPreloaded); }, 200);
       pendingRemove.set(t.id, t);
     }
-    // у временной записи (ещё не подтверждённой SONAR) номер ненастоящий — не передаём его
+    // у временной записи (ещё не подтверждённой ВК) номер ненастоящий — не передаём его
     player.cmd('remove', { id: t.id, aid: t.temp ? 0 : t.aid, title: t.title, artist: t.artist });
   } else player.cmd('add', { id: t.id, key: t.key, title: t.title, artist: t.artist });
 }, true);
@@ -425,7 +424,7 @@ player.onAdded(({ id, status }) => {
     toast('Убрано из «Моей музыки»');
   } else {
     if (b) b.classList.remove('busy');
-    toast(status === 'login' ? 'Войдите в SONAR, чтобы сохранить трек' : 'Не получилось изменить список — попробуйте ещё раз');
+    toast(status === 'login' ? 'Войдите в ВК, чтобы сохранить трек' : 'Не получилось изменить список — попробуйте ещё раз');
   }
 });
 
@@ -444,9 +443,9 @@ lib.list.addEventListener('click', (e) => {
   if (!row) return;
   const t = tracks[row.dataset.i];
   if (!t) return;
-  // Трек «текущий», но плеер SONAR ещё не создан (после перезапуска) — запускаем его как новый
+  // Трек «текущий», но плеер ВК ещё не создан (после перезапуска) — запускаем его как новый
   if (isPlaying(t) && state.hasMedia) { optimisticToggle(); return; }
-  // Сразу показываем выбранный трек, не дожидаясь, пока SONAR его загрузит
+  // Сразу показываем выбранный трек, не дожидаясь, пока ВК его загрузит
   pending = { paused: false, until: Date.now() + 8000, track: { title: t.title, artist: t.artist, artwork: t.cover || state.artwork } };
   render({ ...state });
   updateMini();
@@ -456,19 +455,18 @@ lib.list.addEventListener('click', (e) => {
 
 // «Моя музыка» с прошлого запуска — показываем сразу, свежая подгружается в фоне
 let myPreloaded = [];
-try { myPreloaded = JSON.parse(sonar.scoped.getItem('myCache') || '[]'); } catch {}
+try { myPreloaded = JSON.parse(localStorage.getItem('myCache') || '[]'); } catch {}
 let cacheSaveTimer = null;
 let apiListSeen = false, lastShownKey = '';
 player.onList(({ view, tracks: list, api, query, error }) => {
   if (api) apiListSeen = true;
-  if (view === 'my') {
-    addedIds.clear(); list.forEach(t=>addedIds.add(t.id));
-    // SONAR может прислать ещё не обновлённый список — накладываем твои изменения поверх
+  if (view === 'my' && list.length) {
+    // ВК может прислать ещё не обновлённый список — накладываем твои изменения поверх
     lastRawMy = list;
-    myOverlay.adds = []; myOverlay.removes.clear();
+    list = applyMyOverlay(list);
     myPreloaded = list;
     clearTimeout(cacheSaveTimer);
-    cacheSaveTimer = setTimeout(() => { try { sonar.scoped.setItem('myCache', JSON.stringify(list.slice(0, 1000))); } catch {} }, 2000);
+    cacheSaveTimer = setTimeout(() => { try { localStorage.setItem('myCache', JSON.stringify(list.slice(0, 1000))); } catch {} }, 2000);
   }
   if (tab === 'player') return;
   if (tab === 'search' && (!lastQuery || (query != null && query !== lib.input.value.trim()))) return;
@@ -477,10 +475,10 @@ player.onList(({ view, tracks: list, api, query, error }) => {
   const key = JSON.stringify([query, error, list.map((t) => t.id)]);
   if (key === lastShownKey) return;
   lastShownKey = key;
-  showList(list, view==='my'&&!list.length?'Найдите трек в поиске или добавьте файлы с ПК':error === 'login' ? 'Войдите в SONAR, чтобы искать треки' : error === 'search' ? 'Поиск SONAR недоступен. Попробуйте ещё раз.' : undefined);
+  showList(list, error === 'login' ? 'Войдите в ВК, чтобы искать треки' : error === 'search' ? 'Поиск ВК недоступен. Попробуйте ещё раз.' : undefined);
 });
 
-// Изменения «Моей музыки», которые SONAR ещё не подтвердил свежим списком
+// Изменения «Моей музыки», которые ВК ещё не подтвердил свежим списком
 let lastRawMy = [];
 const myOverlay = { adds: [], removes: new Map() }; // adds: треки; removes: key -> время
 function applyMyOverlay(list) {
@@ -489,12 +487,12 @@ function applyMyOverlay(list) {
   myOverlay.adds = myOverlay.adds.filter((t) => now - t.temp < 300000);
   for (const [k, at] of myOverlay.removes) if (now - at > 300000) myOverlay.removes.delete(k);
   const keys = new Set(list.map(normKey));
-  // добавленные: если SONAR уже вернул трек — подтверждено, иначе показываем сверху
+  // добавленные: если ВК уже вернул трек — подтверждено, иначе показываем сверху
   myOverlay.adds = myOverlay.adds.filter((t) => !keys.has(normKey(t)));
   const out = list.filter((t) => !myOverlay.removes.has(normKey(t)));
   return [...myOverlay.adds, ...out];
 }
-// полный свежий список после перезагрузки страницы SONAR: убранных в нём уже нет — снимаем пометки
+// полный свежий список после перезагрузки страницы ВК: убранных в нём уже нет — снимаем пометки
 function confirmRemovals(list) {
   const keys = new Set(list.map(normKey));
   for (const k of [...myOverlay.removes.keys()]) if (!keys.has(k)) myOverlay.removes.delete(k);
@@ -524,7 +522,7 @@ function updateMini() {
   lib.view.style.paddingBottom = show ? '80px' : '20px';
   if (!show) return;
   lib.miniTitle.textContent = state.title;
-  lib.miniArtist.textContent = (state.title && state.source === 'mix' ? 'SONAR MIX · ' : '') + (state.artist || '');
+  lib.miniArtist.textContent = (state.title && state.source === 'mix' ? 'VK Микс · ' : '') + (state.artist || '');
   const mini = state.artwork || DEFAULT_COVER;
   if (lib.miniArt.getAttribute('src') !== mini) lib.miniArt.src = mini;
   $('miniIcPlay').toggleAttribute('hidden', !state.paused);
@@ -543,11 +541,16 @@ player.onState((s) => {
   const k = state.title + '|' + state.paused;
   if (k !== marksKey) { marksKey = k; refreshPlayingMarks(); }
 });
+player.onVkVisible(({ shown, loginMode }) => {
+  document.body.classList.toggle('vk-shown', shown);
+  $('backApp').hidden = !shown; // из сайта ВК всегда можно вернуться в приложение
+  els.tbTitle.textContent = '';
+});
 player.onPinned((on) => els.pinBtn.classList.toggle('on', on));
 player.getState().then((s) => {
   if (s && s.title) { render(s); return; }
   try {
-    const saved = JSON.parse(sonar.scoped.getItem('lastTrack') || 'null');
+    const saved = JSON.parse(localStorage.getItem('lastTrack') || 'null');
     if (saved && saved.title) {
       render({ ...saved, paused: true, hasMedia: false, volume: savedVolume ?? 1 });
       updateMini();
@@ -667,10 +670,10 @@ $('setDone').onclick = closeSettings;
 
 // ---------- Случайный порядок: переключатель + «Перемешать» ----------
 let shuffleOn = false;
-try { shuffleOn = sonar.scoped.getItem('shuffle') === '1'; } catch {}
+try { shuffleOn = localStorage.getItem('shuffle') === '1'; } catch {}
 function setShuffle(on) {
   shuffleOn = on;
-  try { sonar.scoped.setItem('shuffle', on ? '1' : '0'); } catch {}
+  try { localStorage.setItem('shuffle', on ? '1' : '0'); } catch {}
   $('shufBtn2').classList.toggle('on', on);
   $('shufBtn2').title = on ? 'Случайный порядок: включён' : 'Случайный порядок: выключен';
   player.cmd('setShuffle', on);
@@ -702,10 +705,10 @@ player.onBoot(({ p, text }) => {
   if (!document.getElementById('splash')) return; // заставка уже закрыта
   $('splashFill').style.width = p + '%';
   if (text) $('splashText').textContent = text;
-  // Есть сохранённая «Моя музыка» — открываем интерфейс, как только страница SONAR загрузилась
+  // Есть сохранённая «Моя музыка» — открываем интерфейс, как только страница ВК загрузилась
   if (p >= 45 && p < 100 && myPreloaded.length) { p = 100; $('splashFill').style.width = '100%'; }
   if (p >= 100) player.cmd('setShuffle', shuffleOn);
-  // Передаём сохранённую громкость в SONAR сразу, как страница готова
+  // Передаём сохранённую громкость в ВК сразу, как страница готова
   if (p >= 100 && savedVolume != null) player.cmd('volume', savedVolume);
   if (p >= 100) setTimeout(() => {
     splash.classList.add('done');
@@ -714,30 +717,30 @@ player.onBoot(({ p, text }) => {
 });
 setTimeout(() => { if (document.body.contains(splash)) $('splashFill').style.width = '8%'; }, 50);
 
-// ---------- SONAR MIX ----------
+// ---------- VK Микс ----------
 $('mixCard').onclick = () => {
   // Микс уже играет — карточка работает как пауза/продолжить
   if (state.source === 'mix' && state.title) { optimisticToggle(); renderSource(); return; }
   setShuffle(false);
   pending = { paused: false, until: Date.now() + 4000 };
   render({ ...state });
-  holdSource('mix', 'SONAR MIX');
+  holdSource('mix', 'VK Микс');
   NP.playMix().then((ok) => {
     if (!ok) {
       pending = null; pendingSrc = null; hideLoader();
-      toast('Не удалось включить SONAR MIX — попробуйте ещё раз');
+      toast('Не удалось включить VK Микс — попробуйте ещё раз');
     }
   });
 };
 
-// ---------- Источник воспроизведения: SONAR MIX / случайный порядок ----------
+// ---------- Источник воспроизведения: VK Микс / случайный порядок ----------
 let renderSource = function () {
   const b = $('srcBadge');
   const src = state.title ? state.source : null;
   const show = src === 'mix' || src === 'shuffle';
   b.hidden = !show;
   b.classList.toggle('shuffle', src === 'shuffle');
-  $('srcText').textContent = src === 'mix' ? 'SONAR MIX' : 'Случайный порядок';
+  $('srcText').textContent = src === 'mix' ? 'VK Микс' : 'Случайный порядок';
   const mixOn = src === 'mix';
   $('mixCard').classList.toggle('active', mixOn);
   $('mixCard').classList.toggle('paused', mixOn && state.paused);
@@ -745,15 +748,15 @@ let renderSource = function () {
   const playing = mixOn && !state.paused;
   $('mixIcPlay').toggleAttribute('hidden', playing);
   $('mixIcPause').toggleAttribute('hidden', !playing);
-  $('mixPlay').title = playing ? 'Пауза' : mixOn ? 'Продолжить' : 'Включить SONAR MIX';
+  $('mixPlay').title = playing ? 'Пауза' : mixOn ? 'Продолжить' : 'Включить VK Микс';
   $('mixSub').textContent = src === 'mix' ? (state.paused ? 'На паузе' : 'Сейчас играет') : 'Бесконечный поток под ваш вкус';
   const ma = $('miniArtist');
-  const want = (src === 'mix' ? 'SONAR MIX · ' : '') + (state.artist || '');
+  const want = (src === 'mix' ? 'VK Микс · ' : '') + (state.artist || '');
   if (ma.textContent !== want) ma.textContent = want;
 }
 
 // ---------- «+» на экране плеера: текущий трек в «Мою музыку» ----------
-// после нажатия «+»/«✓» держим результат 3 с — запоздавшие сообщения от SONAR (отправленные ещё до
+// после нажатия «+»/«✓» держим результат 3 с — запоздавшие сообщения от ВК (отправленные ещё до
 // добавления) больше не переключают кнопку туда-обратно
 let ownedHold = null;
 function renderOwned() {
@@ -771,10 +774,10 @@ $('addBtn2').onclick = () => {
   if (b.classList.contains('busy')) return;
   b.classList.add('busy');
   const rm = b.classList.contains('done');
-  const c = (NP.active && NP.current()) || (state.title ? { catalogId: state.id || '', id: state.id || '', key: state.key || '', title: state.title, artist: state.artist } : null);
+  const c = (NP.active && NP.current()) || (state.title ? { vkId: state.id || '', id: state.id || '', key: state.key || '', title: state.title, artist: state.artist } : null);
   if (!c) { b.classList.remove('busy'); return; }
   const mine = (myPreloaded || []).find((x) => normKey(x) === normKey(c));
-  const id = (rm && mine ? mine.id : (c.catalogId || c.id || ''));
+  const id = (rm && mine ? mine.id : (c.vkId || c.id || ''));
   player.cmd(rm ? 'remove' : 'add', { id, title: c.title, artist: c.artist, key: c.key || '', aid: rm && mine ? mine.aid : undefined, current: true });
 };
 player.onAdded(({ id, status }) => {
@@ -789,23 +792,23 @@ player.onAdded(({ id, status }) => {
   } else if (status === 'removed' || status === 'not-owned') {
     b.classList.remove('done'); b.innerHTML = PLUS_SVG; b.title = 'Добавить в мою музыку';
     toast('Убрано из «Моей музыки»');
-  } else toast(status === 'login' ? 'Войдите в SONAR, чтобы сохранить трек' : 'Не получилось — попробуйте ещё раз');
+  } else toast(status === 'login' ? 'Войдите в ВК, чтобы сохранить трек' : 'Не получилось — попробуйте ещё раз');
 });
 player.onState(() => { renderSource(); renderOwned(); });
 
-// ---------- Мгновенный показ следующего трека (до ответа SONAR) ----------
+// ---------- Мгновенный показ следующего трека (до ответа ВК) ----------
 player.onOptimistic((t) => {
   pending = { paused: false, until: Date.now() + 6000, track: { title: t.title, artist: t.artist, artwork: t.artwork || state.artwork } };
   render({ ...state });
   updateMini();
   refreshPlayingMarks();
 });
-// SONAR MIX: решение «запустить или пауза» принимаем ДО мгновенной подсветки карточки
+// VK Микс: решение «запустить или пауза» принимаем ДО мгновенной подсветки карточки
 const _mixClick = $('mixCard').onclick;
 $('mixCard').onclick = () => {
   const alreadyMix = state.source === 'mix' && state.title;
   _mixClick();
-  if (!alreadyMix) { holdSource('mix', 'SONAR MIX'); render({ ...state }); renderSource(); }
+  if (!alreadyMix) { holdSource('mix', 'VK Микс'); render({ ...state }); renderSource(); }
 };
 
 // Ползунок сразу показывает сохранённую громкость, а не «полную»
@@ -819,7 +822,7 @@ document.addEventListener('error', (e) => {
 
 // ===================== Поиск: плейлисты дня и чарт =====================
 let discoverData = { chart: [], daily: [], at: 0 };
-try { discoverData = JSON.parse(sonar.scoped.getItem('discover') || 'null') || discoverData; discoverData.daily=discoverData.daily.filter(c=>['Для вас','Открытия'].includes(c.title)); } catch {}
+try { discoverData = JSON.parse(localStorage.getItem('discover') || 'null') || discoverData; } catch {}
 let discoverAsked = 0, discoverLoading = false;
 let discoverFailed = { daily: false, chart: false };
 const PAUSE_ICON = '<svg viewBox="0 0 32 32"><rect x="8" y="6" width="5.5" height="20" rx="1.6" fill="currentColor"/><rect x="18.5" y="6" width="5.5" height="20" rx="1.6" fill="currentColor"/></svg>';
@@ -847,11 +850,12 @@ function renderDiscover() {
     el.textContent = discoverLoading ? loading : failed ? error : unavailable;
   };
   empty('dailyEmpty', d.daily, discoverFailed.daily, 'Загружаем плейлисты дня…', 'Не удалось загрузить плейлисты дня', 'Плейлисты дня пока недоступны');
-  empty('discoverEmpty', d.chart, discoverFailed.chart, 'Загружаем подборку SONAR…', 'Не удалось загрузить подборку SONAR', 'В эфире SONAR пока недоступен');
+  empty('discoverEmpty', d.chart, discoverFailed.chart, 'Загружаем чарт VK Музыки…', 'Не удалось загрузить чарт VK Музыки', 'Чарт VK Музыки пока недоступен');
   // свои, ровные карточки подборок: тема, иконка, подпись
   const THEME = {
     'Для вас': ['t-foryou', 'Персональная подборка', '<path transform="translate(0 -1)" d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'],
     'Открытия': ['t-disc', 'Новое под ваш вкус', '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'],
+    'Новинки': ['t-new', 'Свежие релизы недели', '<path transform="translate(0 1.2)" d="M12 3.5l1.9 5.3 5.6.3-4.4 3.5 1.5 5.4L12 15l-4.6 3 1.5-5.4-4.4-3.5 5.6-.3z"/>'],
   };
   const pick = (c) => Object.keys(THEME).find((k) => c.title.startsWith(k));
   const dcard = (c, i) => {
@@ -864,7 +868,7 @@ function renderDiscover() {
       <span class="card-play">${playing ? PAUSE_ICON : PLAY_ICON}</span>
     </button>`;
   };
-  const order = ['Для вас', 'Открытия'];
+  const order = ['Для вас', 'Открытия', 'Новинки'];
   $('dailyCards').innerHTML = order.map((k) => { const i = d.daily.findIndex((c) => c.title.startsWith(k)); return i >= 0 ? dcard(d.daily[i], i) : ''; }).join('');
   $('chartList').innerHTML = d.chart.slice(0, 100).map((t, i) => `
     <div class="row${isPlaying(t) ? ' playing' : ''}" data-chart="${i}">
@@ -883,7 +887,7 @@ player.onDiscover((d) => {
     at: discoverFailed.chart || discoverFailed.daily ? discoverData.at : Date.now(),
     fromCatalog: !discoverFailed.chart && !discoverFailed.daily,
   };
-  try { sonar.scoped.setItem('discover', JSON.stringify(discoverData)); } catch {}
+  try { localStorage.setItem('discover', JSON.stringify(discoverData)); } catch {}
   if (tab === 'search' && !lastQuery) renderDiscover();
 });
 $('dailyCards').onclickCard = async (e) => {
@@ -917,9 +921,9 @@ $('chartList').addEventListener('click', (e) => {
   if (isPlaying(t) && state.hasMedia) return optimisticToggle();
   setShuffle(false);
   pending = { paused: false, until: Date.now() + 8000, track: { title: t.title, artist: t.artist, artwork: t.cover || state.artwork } };
-  holdSource('chart', 'В эфире SONAR');
+  holdSource('chart', 'Чарт VK Музыки');
   render({ ...state }); renderSource(); updateMini();
-  NP.play(discoverData.chart, +r.dataset.chart, { shuffle: false, source: 'chart', sourceTitle: 'В эфире SONAR' });
+  NP.play(discoverData.chart, +r.dataset.chart, { shuffle: false, source: 'chart', sourceTitle: 'Чарт VK Музыки' });
 });
 lib.input.addEventListener('input', () => setTimeout(updateDiscover, 0));
 player.onState(() => { if (tab === 'search' && !lastQuery) { const k = state.title + state.sourceTitle + state.paused; if (k !== renderDiscover.k) { renderDiscover.k = k; renderDiscover(); } } });
@@ -933,7 +937,7 @@ renderSource = function () {
     const b = $('srcBadge');
     b.hidden = false;
     b.classList.remove('shuffle');
-    $('srcText').textContent = state.sourceTitle || (src === 'chart' ? 'В эфире SONAR' : 'Плейлист');
+    $('srcText').textContent = state.sourceTitle || (src === 'chart' ? 'Чарт VK Музыки' : 'Плейлист');
     const ma = $('miniArtist'); const want = (state.sourceTitle ? state.sourceTitle + ' · ' : '') + (state.artist || '');
     if (ma.textContent !== want) ma.textContent = want;
   }
@@ -941,18 +945,18 @@ renderSource = function () {
 
 // ===================== Профиль и статистика =====================
 let profile = { name: '', avatar: '' };
-try { profile = JSON.parse(sonar.scoped.getItem('profile') || 'null') || profile; } catch {}
+try { profile = JSON.parse(localStorage.getItem('profile') || 'null') || profile; } catch {}
 player.onProfile((p) => {
   if (!p.name && !p.avatar) return;
   profile = p;
-  try { sonar.scoped.setItem('profile', JSON.stringify(p)); } catch {}
+  try { localStorage.setItem('profile', JSON.stringify(p)); } catch {}
   if (tab === 'profile') renderProfile();
   renderAccount();
 });
 
 // Статистика прослушивания: секунды по дням, трекам и исполнителям
 let stats = { days: {}, tracks: {}, artists: {}, plays: 0 };
-try { stats = Object.assign(stats, JSON.parse(sonar.scoped.getItem('stats') || '{}')); } catch {}
+try { stats = Object.assign(stats, JSON.parse(localStorage.getItem('stats') || '{}')); } catch {}
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 let lastTick = 0, curKey = '', curSec = 0, statsDirty = false;
 player.onState(() => {
@@ -983,13 +987,13 @@ player.onState(() => {
   }
   lastTick = now;
 });
-setInterval(() => { if (statsDirty) { statsDirty = false; try { sonar.scoped.setItem('stats', JSON.stringify(stats)); } catch {} } if (tab === 'profile') renderProfile(true); }, 5000);
+setInterval(() => { if (statsDirty) { statsDirty = false; try { localStorage.setItem('stats', JSON.stringify(stats)); } catch {} } if (tab === 'profile') renderProfile(true); }, 5000);
 
 const fmtMin = (s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`; };
 let renderProfile = function (soft) {
   $('pfName').textContent = profile.name || 'Профиль';
   $('pfAva').style.backgroundImage = profile.avatar ? `url("${profile.avatar.replace(/"/g, '%22')}")` : '';
-  // уникальные записи (по номеру записи SONAR) — без дублей играющей строки
+  // уникальные записи (по номеру записи ВК) — без дублей играющей строки
   const seenA = new Set();
   const lib = (myPreloaded || []).filter((t) => { const k = t.aid ? 'a' + t.aid : t.id; if (seenA.has(k)) return false; seenA.add(k); return true; });
   renderProfileLib();
@@ -1030,7 +1034,7 @@ const normKey = (t) => tkey(String(t.title || '').replace(/\(.*?\)|\[.*?\]/g, ''
 // ===================== Друзья =====================
 let friends = [], friendsAt = 0, friendOpen = null;
 let friendsLoading = false, friendsFailed = false;
-try { friends = JSON.parse(sonar.scoped.getItem('friends') || '[]'); } catch {}
+try { friends = JSON.parse(localStorage.getItem('friends') || '[]'); } catch {}
 function refreshFriends() {
   if (friendsLoading || (friendsAt && Date.now() - friendsAt < 10 * 60000)) return;
   friendsLoading = true;
@@ -1038,7 +1042,7 @@ function refreshFriends() {
   player.cmd('friends');
 }
 function renderFriends() {
-  const empty = friendsLoading ? 'Загружаем друзей…' : friendsFailed ? 'Не удалось загрузить друзей SONAR' : 'Нет друзей с доступной музыкой';
+  const empty = friendsLoading ? 'Загружаем друзей…' : friendsFailed ? 'Не удалось загрузить друзей ВК' : 'Нет друзей с доступной музыкой';
   $('pfFriends').innerHTML = friends.length ? friends.map((f, i) => `
     <button class="fr-row" data-fr="${i}">
       <div class="fr-ava" style="${f.avatar ? `background-image:url('${esc(f.avatar).replace(/'/g, '%27')}')` : ''}"></div>
@@ -1052,7 +1056,7 @@ player.onFriends((f) => {
   if (!friendsFailed) {
     friends = f;
     friendsAt = Date.now();
-    try { sonar.scoped.setItem('friends', JSON.stringify(friends)); } catch {}
+    try { localStorage.setItem('friends', JSON.stringify(friends)); } catch {}
   }
   if (tab === 'profile') renderFriends();
 });
@@ -1084,7 +1088,7 @@ player.onFriend(({ fid, tracks, done, error, total }) => {
   if (total) $('frTotal').textContent = total;
   if (!friendOpen || friendOpen.id !== fid) return;
   if (error) {
-    $('frMatchSub').textContent = error === 'closed' ? 'Друг скрыл свою музыку' : 'SONAR не ответил — попробуйте ещё раз';
+    $('frMatchSub').textContent = error === 'closed' ? 'Друг скрыл свою музыку' : 'ВК не ответил — попробуйте ещё раз';
     $('frPct').textContent = '—';
     return;
   }
@@ -1109,7 +1113,7 @@ player.onFriend(({ fid, tracks, done, error, total }) => {
   $('frDur').textContent = fmtMin(tracks.reduce((a, t) => a + secs(t.duration), 0));
   const top = Object.entries(fa).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const m = top.length ? top[0][1] : 1;
-  $('frArtists').innerHTML = top.length ? top.map(([n, v]) => `<div class="pf-bar"><span>${esc(n)}${mineA.has(n.toLowerCase()) ? ' <em style="color:#488cff">• общий</em>' : ''}</span><em>${v}</em><i style="--w:${Math.max(4, v / m * 100)}%"></i></div>`).join('') : '<div class="empty">Пусто</div>';
+  $('frArtists').innerHTML = top.length ? top.map(([n, v]) => `<div class="pf-bar"><span>${esc(n)}${mineA.has(n.toLowerCase()) ? ' <em style="color:#fa2d48">• общий</em>' : ''}</span><em>${v}</em><i style="--w:${Math.max(4, v / m * 100)}%"></i></div>`).join('') : '<div class="empty">Пусто</div>';
   renderFriendRecap(tracks, done);
 });
 
@@ -1128,11 +1132,11 @@ function renderProfileLib() {
 }
 // Итог полной загрузки «Моей музыки» — показываем только его (без промежуточных 100/103)
 let myCount = { count: 0, seconds: 0 };
-try { myCount = JSON.parse(sonar.scoped.getItem('myCount') || 'null') || myCount; } catch {}
+try { myCount = JSON.parse(localStorage.getItem('myCount') || 'null') || myCount; } catch {}
 player.onMyCount((c) => {
-  if (!c) return;
+  if (!c || !c.count) return;
   myCount = c;
-  try { sonar.scoped.setItem('myCount', JSON.stringify(c)); } catch {}
+  try { localStorage.setItem('myCount', JSON.stringify(c)); } catch {}
   if (tab === 'profile') renderProfileLib();
 });
 
@@ -1147,9 +1151,41 @@ player.onMaximized((on) => {
   $('maxBtn').title = on ? 'Свернуть в окно' : 'Развернуть (F11 — полный экран)';
 });
 
+// ---------- Подписка VK Музыки (страница id.vk.ru/account/#/subs) ----------
+let sub = null;
+try { sub = JSON.parse(localStorage.getItem('sub') || 'null'); } catch {}
+let subChecking = false;
+function renderSub() {
+  const card = $('subCard'), title = $('subTitle'), txt = $('subSub');
+  card.className = 'sub-card' + (sub ? ' ' + sub.status : '');
+  if (!sub) { title.textContent = 'VK Музыка'; txt.textContent = 'Проверяем подписку…'; return; }
+  const via = sub.via === 'VK Combo' ? 'VK Combo' : 'VK Музыка';
+  if (sub.status === 'active') {
+    title.textContent = via + ' · Подписка активна';
+    txt.textContent = sub.date ? (sub.renew ? 'Следующее списание ' : 'Действует до ') + sub.date : 'Музыка без рекламы и ограничений';
+  } else if (sub.status === 'suspended') {
+    title.textContent = 'Подписка приостановлена'; txt.textContent = 'Продлите её в настройках ВК';
+  } else if (sub.status === 'ended') {
+    title.textContent = 'Подписка закончилась'; txt.textContent = sub.date ? 'Действовала до ' + sub.date : 'Можно продлить в настройках ВК';
+  } else if (sub.status === 'none') {
+    title.textContent = 'Без подписки'; txt.textContent = 'VK Музыка с рекламой и ограничениями';
+  } else {
+    title.textContent = 'VK Музыка'; txt.textContent = 'Статус подписки пока не удалось проверить';
+  }
+}
+async function checkSub(force) {
+  if (subChecking || (!force && sub && Date.now() - sub.at < 6 * 3600000)) return;
+  subChecking = true;
+  try {
+    const r = await player.subscription();
+    if (r && r.status !== 'unknown') { sub = { ...r, at: Date.now() }; try { localStorage.setItem('sub', JSON.stringify(sub)); } catch {} }
+    else if (!sub) sub = { status: 'unknown', at: 0 };
+  } finally { subChecking = false; renderSub(); }
+}
+
+// ---------- Аккаунт ВК: выход ----------
 function renderAccount() {
-  document.querySelector('.acc-sub').textContent=sonar.id.name?'Вход выполнен':'Гостевой режим';
-  $('accName').textContent = profile.name || 'SONAR';
+  $('accName').textContent = profile.name || 'ВКонтакте';
   $('accAva').style.backgroundImage = profile.avatar ? `url("${profile.avatar.replace(/"/g, '%22')}")` : '';
 }
 const _openSettings = openSettings;
@@ -1160,19 +1196,19 @@ $('confirmYes').onclick = async () => {
   $('confirm').hidden = true;
   // данные аккаунта забываем, личную статистику прослушивания — оставляем
   NP.stop();
-  ['myCache', 'myCount', 'friends', 'profile', 'discover', 'sub', 'lastTrack'].forEach((k) => { try { sonar.scoped.removeItem(k); } catch {} });
-  myPreloaded = []; friends = []; friendsAt = 0; friendsLoading = friendsFailed = false; profile = { name: '', avatar: '' };
+  ['myCache', 'myCount', 'friends', 'profile', 'discover', 'sub', 'lastTrack'].forEach((k) => { try { localStorage.removeItem(k); } catch {} });
+  myPreloaded = []; friends = []; friendsAt = 0; friendsLoading = friendsFailed = false; profile = { name: '', avatar: '' }; sub = null;
   myCount = { count: 0, seconds: 0 }; discoverData = { chart: [], daily: [], at: 0 };
   discoverAsked = 0; discoverLoading = false; discoverFailed = { chart: false, daily: false };
   closeSettings();
   setTab('player');
   render({ title: '', artist: '', artwork: '', position: 0, duration: 0, paused: true, volume: savedVolume });
-  toast('Вы вышли из аккаунта SONAR');
+  toast('Вы вышли из аккаунта ВК');
   await player.logout();
 };
 
 // ---------- Добавленный трек сразу виден в «Моей музыке» ----------
-// SONAR не перерисовывает уже открытый список, поэтому показываем трек сами (временная запись),
+// ВК не перерисовывает уже открытый список, поэтому показываем трек сами (временная запись),
 // а скрытая страница перечитывает список — и временная запись заменяется настоящей.
 function addToMyNow(t) {
   if (!t || !t.title) return;
@@ -1182,8 +1218,8 @@ function addToMyNow(t) {
   myOverlay.removes.delete(k);
   myOverlay.adds = [tmp, ...myOverlay.adds.filter((x) => normKey(x) !== k)];
   myPreloaded = [tmp, ...(myPreloaded || [])];
-  try { sonar.scoped.setItem('myCache', JSON.stringify(myPreloaded.slice(0, 1000))); } catch {}
-  if (myCount.count) { myCount = { ...myCount, count: myCount.count + 1, seconds: myCount.seconds + secs(t.duration) }; try { sonar.scoped.setItem('myCount', JSON.stringify(myCount)); } catch {} }
+  try { localStorage.setItem('myCache', JSON.stringify(myPreloaded.slice(0, 1000))); } catch {}
+  if (myCount.count) { myCount = { ...myCount, count: myCount.count + 1, seconds: myCount.seconds + secs(t.duration) }; try { localStorage.setItem('myCount', JSON.stringify(myCount)); } catch {} }
   if (tab === 'my') showList(myPreloaded);
   if (tab === 'profile') renderProfileLib();
   NP.refreshOwned && NP.refreshOwned();
@@ -1207,8 +1243,8 @@ player.onAdded(({ id, status }) => {
   const before = (myPreloaded || []).length;
   myPreloaded = (myPreloaded || []).filter((x) => normKey(x) !== k);
   if (myPreloaded.length !== before) {
-    try { sonar.scoped.setItem('myCache', JSON.stringify(myPreloaded.slice(0, 1000))); } catch {}
-    if (myCount.count) { myCount = { ...myCount, count: myCount.count - 1 }; try { sonar.scoped.setItem('myCount', JSON.stringify(myCount)); } catch {} }
+    try { localStorage.setItem('myCache', JSON.stringify(myPreloaded.slice(0, 1000))); } catch {}
+    if (myCount.count) { myCount = { ...myCount, count: myCount.count - 1 }; try { localStorage.setItem('myCount', JSON.stringify(myCount)); } catch {} }
     if (tab === 'my') showList(myPreloaded);
   }
   NP.refreshOwned && NP.refreshOwned();
@@ -1250,9 +1286,9 @@ function swapArtwork(url) {
 
 // В «Моей музыке» кнопка ✓ убирает трек; при наведении показывает «−»
 
-player.onMyCount(() => { confirmRemovals(lastRawMy); }); // по «сырому» списку от SONAR, а не по отфильтрованному
+player.onMyCount(() => { confirmRemovals(lastRawMy); }); // по «сырому» списку от ВК, а не по отфильтрованному
 
-// SONAR отказал в удалении — возвращаем трек на место
+// ВК отказал в удалении — возвращаем трек на место
 const pendingRemove = new Map();
 player.onAdded(({ id, status }) => {
   const t = pendingRemove.get(id);
@@ -1262,7 +1298,7 @@ player.onAdded(({ id, status }) => {
   myOverlay.removes.delete(normKey(t));
   myPreloaded = [t, ...(myPreloaded || []).filter((x) => normKey(x) !== normKey(t))];
   if (tab === 'my') showList(myPreloaded);
-  toast('SONAR не дал убрать трек — попробуйте ещё раз');
+  toast('ВК не дал убрать трек — попробуйте ещё раз');
 });
 
 // ---------- Профиль: любимые исполнители по «Моей музыке» (как у друзей) ----------
@@ -1342,7 +1378,7 @@ player.onState(renderMiniMode);
 $('mixWithBtn').onclick = () => {
   if (!friendOpen || !frTracksAll.length) return toast('Подождите — музыка друга ещё загружается');
   const friendA = new Set(); frTracksAll.forEach((t) => splitArtists(t.artist).forEach((a) => friendA.add(a.toLowerCase())));
-  const mine = (myPreloaded || []).filter((t) => !t.temp && /^[ao]:/.test(t.id));
+  const mine = (myPreloaded || []).filter((t) => !t.temp && String(t.id).startsWith('aid:'));
   const myA = new Set(); mine.forEach((t) => splitArtists(t.artist).forEach((a) => myA.add(a.toLowerCase())));
   const common = (t) => splitArtists(t.artist).some((a) => friendA.has(a.toLowerCase()) && myA.has(a.toLowerCase()));
   const seen = new Set(), pool = [];
@@ -1416,8 +1452,8 @@ async function shareRecap() {
   g.fillStyle = glow; g.fillRect(0, 0, 1080, 1350);
   const font = (w, s) => `${w} ${s}px "Segoe UI", -apple-system, sans-serif`;
   // лого
-  const bars = [16, 30, 44, 26]; bars.forEach((h, i) => { const gr = g.createLinearGradient(0, 120 - h, 0, 120); gr.addColorStop(0, '#51ead9'); gr.addColorStop(1, '#488cff'); g.fillStyle = gr; g.fillRect(80 + i * 16, 120 - h, 9, h); });
-  g.fillStyle = '#fff'; g.font = font(800, 54); g.fillText('SONAR', 160, 118);
+  const bars = [16, 30, 44, 26]; bars.forEach((h, i) => { const gr = g.createLinearGradient(0, 120 - h, 0, 120); gr.addColorStop(0, '#ff9f43'); gr.addColorStop(1, '#fa2d48'); g.fillStyle = gr; g.fillRect(80 + i * 16, 120 - h, 9, h); });
+  g.fillStyle = '#fff'; g.font = font(800, 54); g.fillText('Пульс', 160, 118);
   g.fillStyle = 'rgba(255,255,255,.6)'; g.font = font(600, 34); g.fillText(`Итоги: ${r.month} ${r.year}`, 80, 210);
   const tg = g.createLinearGradient(80, 0, 900, 0); tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, '#ffb3c0');
   g.fillStyle = tg; g.font = font(800, 120); g.fillText(fmtMin(r.sec), 80, 350);
@@ -1453,12 +1489,12 @@ async function shareRecap() {
 
 // ---------- Автообновление ----------
 // плашку, закрытую крестиком, для этой версии больше не показываем (до следующей версии)
-let updDismissed = ''; try { updDismissed = sonar.scoped.getItem('updDismissed') || ''; } catch {}
+let updDismissed = ''; try { updDismissed = localStorage.getItem('updDismissed') || ''; } catch {}
 player.onUpdate((u) => {
   if (u.version === updDismissed || !$('updBar').hidden && $('updVer').textContent === u.version) return;
   $('updVer').textContent = u.version; $('updBar').hidden = false;
 });
-$('updX').onclick = () => { $('updBar').hidden = true; updDismissed = $('updVer').textContent; try { sonar.scoped.setItem('updDismissed', updDismissed); } catch {} };
+$('updX').onclick = () => { $('updBar').hidden = true; updDismissed = $('updVer').textContent; try { localStorage.setItem('updDismissed', updDismissed); } catch {} };
 $('updBtn').onclick = async () => {
   const b = $('updBtn'); b.disabled = true; b.textContent = 'Скачиваем…';
   const ok = await player.installUpdate();
@@ -1508,21 +1544,21 @@ renderWave();
 // ===================== Виниловый режим (тест) =====================
 (() => {
   const stage = document.querySelector('.art-stage');
-  let on = false; try { on = sonar.scoped.getItem('vinyl') === '1'; } catch {}
+  let on = false; try { on = localStorage.getItem('vinyl') === '1'; } catch {}
   const sw = $('vinylSwitch');
   stage.classList.toggle('vinyl', on); sw.classList.toggle('on', on);
   sw.onclick = () => {
     on = !on; stage.classList.toggle('vinyl', on); sw.classList.toggle('on', on);
-    try { sonar.scoped.setItem('vinyl', on ? '1' : '0'); } catch {}
+    try { localStorage.setItem('vinyl', on ? '1' : '0'); } catch {}
   };
 })();
 
 // ===================== Жанры (iTunes, кэш) =====================
 let genreMap = {};
-try { genreMap = JSON.parse(sonar.scoped.getItem('genres') || '{}'); } catch {}
+try { genreMap = JSON.parse(localStorage.getItem('genres') || '{}'); } catch {}
 let genreRender = null;
 function genresChanged() {
-  try { sonar.scoped.setItem('genres', JSON.stringify(genreMap)); } catch {}
+  try { localStorage.setItem('genres', JSON.stringify(genreMap)); } catch {}
   clearTimeout(genreRender);
   genreRender = setTimeout(() => { if (tab === 'profile') renderRecap(); }, 800);
 }
@@ -1583,8 +1619,7 @@ function tgBroadcast(force, hb = false) {
   const same = key === TG.lastKey;
   if (!force && same && Date.now() - TG.lastAt < 4000) return;
   TG.lastKey = key; TG.lastAt = Date.now();
-  if(!/^[ao]:/.test(state.id))return;
-  tgSend({ k: 'state', trackId:state.id, hb: hb && same, title: state.title, artist: state.artist, cover: state.artwork || '', pos: state.position || 0, paused: !!state.paused });
+  tgSend({ k: 'state', hb: hb && same, title: state.title, artist: state.artist, cover: state.artwork || '', pos: state.position || 0, paused: !!state.paused });
 }
 player.onState(() => tgBroadcast(false));
 let tgReq = null;
@@ -1596,8 +1631,7 @@ function tgFollow(m) {
     if (previous && (previous.pending || Date.now() - previous.at < (previous.failed ? 3500 : 15000))) return;
     const req = tgReq = { key: k, at: Date.now(), pending: true, attempts: (previous?.attempts || 0) + 1 };
     const isCurrent = () => tgReq === req && TG.code && normKey(TG.now) === k;
-    if(!/^[ao]:[a-zA-Z0-9_-]+$/.test(m.trackId))return;
-    const track = { id:m.trackId, artist: m.artist, title: m.title };
+    const track = { artist: m.artist, title: m.title };
     NP.playSearch(track, { at: Number(m.pos) || 0, paused: !!m.paused, source: 'card',
       sourceTitle: 'Слушаем вместе', quiet: true, isCurrent }).then((ok) => {
       req.pending = false;
@@ -1715,7 +1749,7 @@ renderProfile = function (soft) { _rp5(soft); if (!soft && !document.activeEleme
 renderTg();
 
 // ===================== Итоги месяца друга =====================
-// Что друг слушает, SONAR не говорит — итоги строим по трекам, которые он добавил за этот месяц
+// Что друг слушает, ВК не говорит — итоги строим по трекам, которые он добавил за этот месяц
 let frRecapTracks = [], frRecapDone = false;
 function renderFriendRecap(tracks, done) {
   if (tracks) { frRecapTracks = tracks; frRecapDone = done; }
@@ -1761,7 +1795,7 @@ $('artistBack').onclick = () => {
 };
 player.onArtist((a) => {
   if (!artistOpen || tkey(a.name || '') !== tkey(artistOpen.name) && a.id !== artistOpen.id) return;
-  if (a.error) { $('arSub').textContent = 'Не удалось найти исполнителя в каталогах'; return; }
+  if (a.error) { $('arSub').textContent = 'Не удалось найти исполнителя в VK Музыке'; return; }
   Object.assign(artistOpen, a);
   $('arName').textContent = a.name;
   $('arBanner').style.backgroundImage = a.photo ? `linear-gradient(180deg, rgba(0,0,0,.1), #000), url("${a.photo.replace(/"/g, '%22')}")` : '';
@@ -1806,8 +1840,8 @@ player.onArtistHint((a) => {
 });
 $('artistHint').onclick = () => { if (hintArtist) openArtist(hintArtist.name, hintArtist.id); };
 
-// SONAR не смог загрузить трек — «SONAR» включает другую его копию
-player.onSkip((a) => toast(`«${a.title}» не загрузился у SONAR — ищем другую копию`));
+// ВК не смог загрузить трек — «Пульс» включает другую его копию
+player.onSkip((a) => toast(`«${a.title}» не загрузился у ВК — ищем другую копию`));
 
 // Профиль на больших экранах — карточки-блоки: заголовок раздела + его содержимое в одной обёртке
 (() => {
@@ -1823,8 +1857,8 @@ player.onSkip((a) => toast(`«${a.title}» не загрузился у SONAR �
   const fr = $('pfFriends'); if (fr && fr.parentElement.classList.contains('pf-block')) fr.parentElement.classList.add('pf-wide');
 })();
 
-
-
+// Плашка подписки — кнопка: открывает управление подпиской VK в браузере
+$('subCard').addEventListener('click', () => player.openSubs());
 $('boostyBtn')?.addEventListener('click', () => player.openBoosty());
 
 // ---------- Пульт с телефона ----------
@@ -1871,7 +1905,7 @@ player.onRemoteCmd(({ type, value }) => {
 setInterval(() => {
   if (!$('remoteSwitch') || !$('remoteSwitch').classList.contains('on')) return;
   const owned = $('addBtn2') && $('addBtn2').classList.contains('done');
-  const cards = (discoverData.daily || []).filter((c) => /Для вас|Открытия/.test(c.title)).map((c) => c.title);
+  const cards = (discoverData.daily || []).filter((c) => /Для вас|Открытия|Новинки/.test(c.title)).map((c) => c.title);
   player.remoteExtra({ shuffle: shuffleOn, owned, cards, mix: state.source === 'mix', volume: els.vol.value / 1000, artwork: (hiRes && hiRes.url) || '' });
 }, 700);
 player.remoteGet().then(renderRemote).catch(() => {});
@@ -1893,11 +1927,11 @@ player.onState(() => {
 $('loadVeil').addEventListener('click', hideLoader); // можно закрыть нажатием
 
 
-
+$('backApp').onclick = () => player.win('back-to-app');
 
 // ---------- «Недавно прослушанные» (в «Моей музыке») ----------
 let recent = [];
-try { recent = JSON.parse(sonar.scoped.getItem('recent') || '[]'); } catch {}
+try { recent = JSON.parse(localStorage.getItem('recent') || '[]'); } catch {}
 let recentKey = '';
 player.onState(() => {
   if (state.paused || !state.title) return;
@@ -1905,10 +1939,10 @@ player.onState(() => {
   if (k === recentKey) return;
   recentKey = k;
   const c = NP.active && NP.current();
-  const id = c && (c.catalogId || (/^[aol]:/.test(c.id) ? c.id : '')) || 'name:' + k;
+  const id = c && (c.vkId || (/^aid:/.test(c.id) ? c.id : '')) || 'name:' + k;
   const cover = (hiRes && hiRes.key === `${state.artist}|${state.title}` && hiRes.url) || state.artwork || (c && c.cover) || '';
   recent = [{ id, title: state.title, artist: state.artist, cover }, ...recent.filter((x) => normKey(x) !== k)].slice(0, 20);
-  try { sonar.scoped.setItem('recent', JSON.stringify(recent)); } catch {}
+  try { localStorage.setItem('recent', JSON.stringify(recent)); } catch {}
   if (tab === 'my') renderRecent();
 });
 function renderRecent() {
